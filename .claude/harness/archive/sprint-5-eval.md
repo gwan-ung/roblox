@@ -1,6 +1,6 @@
 # Eval — Sprint 5: 랜턴 그물, 상태 동기화, HUD와 상점 — 2026-11-28
 
-체크리스트 원본은 [plan.md](plan.md)의 완료 조건, V1~V9, Studio U1~U9, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
+체크리스트 원본은 [sprint-5-plan.md](sprint-5-plan.md)의 완료 조건, V1~V9, Studio U1~U9, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
 
 | 회차 | 판정 | 결함 | 처리 |
 |------|------|------|------|

@@ -63,7 +63,7 @@ print(debug:Invoke("setStardust", player, 123))
 | S3 | 플레이 중 정지(서버 종료) | 출력 창에 `[ProfileService] shutdown save complete`가 30초 안에 나온다 |
 | S4 | API 접근을 끄고 플레이 | "We couldn't load your save data. Please rejoin in a moment."로 킥된다. 다시 켜고 접속하면 S2의 값이 그대로다 |
 | S5 | 플레이 시작 직후(로드 중) 바로 정지 | 오류 없음. 다시 플레이하면 S2의 값이 그대로다(기본값으로 덮어써지지 않음) |
-| S6 | 로컬 서버(Test > Start, 플레이어 1명)에서 별가루를 바꾸고 플레이어 창을 닫은 뒤 몇 초 안에 Test > Add Player로 다시 접속, 60초 넘게 기다린다 | 다시 접속한 플레이어의 `get`이 바꾼 값이다. 출력 창에 `autosave failed`가 없다 |
+| S6 | 로컬 서버(Test > Start, 플레이어 1명)에서 Server 보기로 `print(game.Players:GetPlayers()[1].UserId)`를 적어 둔다. 별가루를 바꾸고 플레이어 창을 닫은 뒤 몇 초 안에 Test > Add Player로 다시 접속하고, UserId가 같은지 다시 출력해 확인한 다음 60초 넘게 기다린다 | UserId가 같고, 다시 접속한 플레이어의 `get`이 바꾼 값이다. 출력 창에 `autosave failed`가 없다. UserId가 다르면 이 절차로는 같은 키를 시험할 수 없다 |
 
 ## Remote 확인 (Studio)
 
@@ -87,10 +87,11 @@ remotes.Swing:FireServer()
 |---|------|------|
 | R1 | 조각 5개를 넣고 `Swing:FireServer()` | `get`의 `Bag.Beach`가 2 |
 | R2 | 클라이언트에서 `for i = 1, 50 do remotes.Swing:FireServer() end` | 출력 창에 `rate limit exceeded`가 1번. 가방은 쿨다운(1초)에 맞춰서만 늘어난다 |
-| R3 | 관측소 밖에서 `Convert:FireServer()` → 관측소(좌표 0, 6, -60)로 이동 뒤 다시 | 처음엔 변화 없음, 두 번째에 별가루 증가, 가방 비움 |
+| R3 | 관측소 밖에서 `Convert:FireServer()` → Server 보기에서 `player.Character:PivotTo(CFrame.new(0, 4, -60))`로 관측소 안에 옮긴 뒤 다시 | 처음엔 변화 없음, 두 번째에 별가루 증가, 가방 비움 |
 | R4 | `BuyUpgrade:FireServer("Radius")`, `("Foo")`, `({})` | 첫 번째만 반영(별가루가 충분하면). 나머지는 `rejected` 경고만, 서버 오류 없음 |
 | R5 | 별가루 300 이상에서 `UnlockZone:FireServer("CloudForest")` 두 번 | 처음에 해금, 두 번째는 변화 없음 |
 | R6 | 정지 후 다시 플레이 | R1~R5 결과가 그대로 저장되어 있다 |
+| R7 | Server 보기에서 `player.Character.Humanoid.Health = 0` 직후(다시 생성되기 전) Client 보기에서 `Swing:FireServer()`, `Convert:FireServer()` | 가방과 별가루에 변화가 없다. 서버 출력 창에 오류가 없다 |
 
 ## 맵과 조각 확인 (Studio)
 

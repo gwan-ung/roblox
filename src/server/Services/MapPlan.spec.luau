@@ -131,8 +131,9 @@ do
 	local gate = path[blocked[1]]
 	local gateXMin, gateXMax = range(gate, "X")
 	local barrierXMin, barrierXMax = range(barrier, "X")
+	-- 양쪽 2 studs 이상 여유 (길 가장자리에서 장벽 옆으로 비집고 들어가지 못하게)
 	assert(
-		barrierXMin <= gateXMin + EPSILON and barrierXMax >= gateXMax - EPSILON,
+		barrierXMin <= gateXMin - 2 + EPSILON and barrierXMax >= gateXMax + 2 - EPSILON,
 		"W5 장벽이 길 칸의 X 범위를 모두 덮는다"
 	)
 	assert(bottom(barrier) <= top(gate) + EPSILON, "W5 장벽 아래에 틈이 없다")

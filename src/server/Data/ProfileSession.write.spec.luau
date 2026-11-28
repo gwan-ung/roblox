@@ -130,3 +130,63 @@ do
 		"쓰지 않고 세션 유지"
 	)
 end
+
+-- Sprint 6 N3: 쓰기 경로의 남은 분기
+-- 저장소가 transform을 부르지 않고 성공을 돌려주면 오류로 보고 재시도한다
+do
+	local world, deps, session = loaded()
+	world.clock += 60
+	local calls = 0
+	deps.update = function(_key: string, _transform: (any) -> any): (boolean, any)
+		calls += 1
+		return true, nil
+	end
+	local ok, reason, detail = ProfileSession.save(deps, session)
+	assert(not ok and reason == Reason.StoreError and calls == 3, "쓰기 transform 미호출")
+	assert(
+		detail ~= nil and string.find(detail, "transform", 1, true) ~= nil,
+		`쓰기 상세 {detail}`
+	)
+	assert(
+		session.Status == Status.Active and not session.Writing,
+		"쓰기 실패 뒤 세션 유지"
+	)
+end
+
+-- 저장 오류의 원인 메시지를 상세로 돌려준다
+do
+	local world, deps, session = loaded()
+	world.clock += 60
+	world.failures = "always"
+	local _, reason, detail = ProfileSession.save(deps, session)
+	assert(
+		reason == Reason.StoreError and detail == "DataStore request failed",
+		`저장 상세 {detail}`
+	)
+end
+
+-- 저장 시점의 레코드가 표가 아니면(손상) 덮어쓰지 않고 락 상실로 본다
+do
+	local world, deps, session = loaded()
+	world.clock += 60
+	world.record = "corrupted"
+	local ok, reason = ProfileSession.save(deps, session)
+	assert(
+		not ok and reason == Reason.LockLost and world.record == "corrupted",
+		"표가 아닌 레코드"
+	)
+end
+
+-- 검증 실패 뒤에도 쓰기 슬롯이 풀려 다음 저장이 된다
+do
+	local world, deps, session = loaded()
+	world.clock += 60
+	session.Data = Fake.validData(-1)
+	local bad = ProfileSession.save(deps, session)
+	assert(not bad and not session.Writing, "검증 실패 뒤 Writing 해제")
+	session.Data = Fake.validData(4)
+	assert(
+		ProfileSession.save(deps, session) and world.record.Data.Stardust == 4,
+		"다음 저장 성공"
+	)
+end

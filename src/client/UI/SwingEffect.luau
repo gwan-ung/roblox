@@ -2,28 +2,30 @@
 
 -- 휘두르기 시각 피드백 (spec In Scope 10): 그물 끝 등불이 잠깐 밝아졌다가 돌아온다. 클라이언트 화면에만 보인다.
 -- 조각을 잡았는지와 상관없이 클릭이 받아들여졌음을 알려준다. 획득 피드백("+N")은 HudView.popGain이 한다.
+-- 되돌아갈 크기와 밝기는 ToolService가 등불을 만들 때 쓴 값(shared/Config/InstanceNames)이다.
 
 local TweenService = game:GetService("TweenService")
 
 local SwingEffect = {}
 
-local BASE_BRIGHTNESS = 1.2
-local FLASH_BRIGHTNESS = 4
-local BASE_SIZE = Vector3.new(0.8, 0.8, 0.8)
-local FLASH_SIZE = Vector3.new(1.2, 1.2, 1.2)
+local FLASH_SCALE = 1.5
+local FLASH_BRIGHTNESS_SCALE = 3.3
 
-function SwingEffect.flash(tool: Tool)
-	local lantern = tool:FindFirstChild("Lantern")
-	if lantern == nil or not lantern:IsA("BasePart") then
+-- lantern: InstanceNames.Lantern 값 표 (Size, Brightness, Name). client/UI는 Config를 require할 수 있지만,
+-- 호출자(InputController)가 이미 갖고 있으므로 인자로 받는다.
+function SwingEffect.flash(tool: Tool, lantern: { Name: string, Size: number, Brightness: number })
+	local part = tool:FindFirstChild(lantern.Name)
+	if part == nil or not part:IsA("BasePart") then
 		return
 	end
-	local light = lantern:FindFirstChildOfClass("PointLight")
+	local base = Vector3.new(lantern.Size, lantern.Size, lantern.Size)
 	local back = TweenInfo.new(0.25, Enum.EasingStyle.Quad, Enum.EasingDirection.Out)
-	lantern.Size = FLASH_SIZE
-	TweenService:Create(lantern, back, { Size = BASE_SIZE }):Play()
+	part.Size = base * FLASH_SCALE
+	TweenService:Create(part, back, { Size = base }):Play()
+	local light = part:FindFirstChildOfClass("PointLight")
 	if light then
-		light.Brightness = FLASH_BRIGHTNESS
-		TweenService:Create(light, back, { Brightness = BASE_BRIGHTNESS }):Play()
+		light.Brightness = lantern.Brightness * FLASH_BRIGHTNESS_SCALE
+		TweenService:Create(light, back, { Brightness = lantern.Brightness }):Play()
 	end
 end
 

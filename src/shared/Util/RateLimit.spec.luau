@@ -70,3 +70,14 @@ local source = { Swing = 1 }
 local copied = RateLimit.new(source)
 source.Swing = 100
 assert(countAllowed(copied, "p", "Swing", 5, 0) == 1, "한도 표 복사")
+
+-- Sprint 6 (12번): 처음 보는 owner에 NaN 시각이 와도 허용하지 않고, 상태를 만들지 않는다
+do
+	local fresh = RateLimit.new(LIMITS)
+	assert(not RateLimit.allow(fresh, "new", "Swing", 0 / 0), "새 owner NaN")
+	assert(fresh.counters["new"] == nil, "NaN은 카운터를 만들지 않는다")
+	assert(
+		countAllowed(fresh, "new", "Swing", 10, 1) == 10,
+		"뒤이은 정상 시각은 영향 없음"
+	)
+end

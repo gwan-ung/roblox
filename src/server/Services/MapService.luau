@@ -12,13 +12,14 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local MapPlan = require(ServerScriptService.Server.Services.MapPlan)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local UiText = require(ReplicatedStorage.Shared.Config.UiText)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
-local FOLDER_NAME = "World"
+local FOLDER_NAME = InstanceNames.WorldFolder
 local DEFAULT_GROUP = "Default"
 local REFRESH_SECONDS = 1
 
@@ -61,7 +62,9 @@ local function warnBarrierBypassRisks()
 	local ok, cells = pcall(function()
 		return Workspace.Terrain:CountCells()
 	end)
-	if ok and cells > 0 then
+	if not ok then
+		warn(`[MapService] Terrain check failed: {cells}`)
+	elseif cells > 0 then
 		warn(
 			`[MapService] Terrain has {cells} filled cells and may let players bypass the zone barrier. Use an empty place (docs/guides/setup.md).`
 		)
@@ -95,8 +98,7 @@ local function attachPrompt(instance: BasePart, spec: MapPlan.PartSpec)
 		local zoneName = (UiText.ZoneNames :: any)[spec.Zone] or spec.Zone
 		prompt.ActionText = UiText.Prompt.UnlockAction
 		-- 클라이언트가 HudModel 결과(부족한 양 포함)로 바꾸기 전까지 보이는 기본 문구
-		prompt.ObjectText =
-			`{zoneName} — {zoneRule and zoneRule.UnlockCost or 0} {UiText.Stardust}`
+		prompt.ObjectText = UiText.unlockObject(zoneName, zoneRule and zoneRule.UnlockCost or 0)
 		prompt.HoldDuration = 0.5
 		prompt.MaxActivationDistance = 12
 		prompt.RequiresLineOfSight = false

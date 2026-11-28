@@ -7,9 +7,11 @@ local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local StarterPack = game:GetService("StarterPack")
 
+local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local UiText = require(ReplicatedStorage.Shared.Config.UiText)
 
-local TOOL_NAME = "LanternNet"
+local TOOL_NAME = InstanceNames.ToolName
+local LANTERN = InstanceNames.Lantern
 
 local ToolService = {}
 
@@ -33,9 +35,9 @@ local function buildTool(): Tool
 
 	-- 그물 끝의 등불: 조각과 같은 청백색 빛
 	local lantern = Instance.new("Part")
-	lantern.Name = "Lantern"
+	lantern.Name = LANTERN.Name
 	lantern.Shape = Enum.PartType.Ball
-	lantern.Size = Vector3.new(0.8, 0.8, 0.8)
+	lantern.Size = Vector3.new(LANTERN.Size, LANTERN.Size, LANTERN.Size)
 	lantern.Color = Color3.fromRGB(200, 235, 255)
 	lantern.Material = Enum.Material.Neon
 	lantern.CanCollide = false
@@ -47,8 +49,8 @@ local function buildTool(): Tool
 	weld.Parent = lantern
 	local light = Instance.new("PointLight")
 	light.Color = lantern.Color
-	light.Range = 10
-	light.Brightness = 1.2
+	light.Range = LANTERN.Range
+	light.Brightness = LANTERN.Brightness
 	light.Parent = lantern
 	lantern.Parent = tool
 

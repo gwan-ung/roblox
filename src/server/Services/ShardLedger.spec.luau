@@ -88,3 +88,39 @@ do
 	table.clear(listed)
 	assert(ShardLedger.count(ledger) == 1, "list 결과를 바꿔도 장부 유지")
 end
+
+-- Sprint 6 (12번): 수거하면 구역 개수가 줄어 상한까지 찬 구역에 다시 넣을 수 있고, order가 늘어나지 않는다
+do
+	local ledger = ShardLedger.new(Balance)
+	for index = 1, 30 do
+		ShardLedger.add(ledger, shard(`f{index}`))
+	end
+	assert(not ShardLedger.add(ledger, shard("extra")), "가득 찬 구역")
+	ShardLedger.claim(ledger, { "f1", "f2" })
+	assert(ShardLedger.count(ledger, "Beach") == 28, "수거 뒤 구역 개수")
+	assert(
+		ShardLedger.add(ledger, shard("extra")) and ShardLedger.add(ledger, shard("extra2")),
+		"다시 추가"
+	)
+	assert(not ShardLedger.add(ledger, shard("extra3")), "다시 가득")
+	assert(#ledger.order == 30, `order 길이 {#ledger.order}`)
+	for round = 1, 100 do
+		local id = `r{round}`
+		ShardLedger.claim(ledger, { ShardLedger.list(ledger)[1].Id })
+		ShardLedger.add(ledger, shard(id))
+	end
+	assert(
+		#ledger.order == 30 and ShardLedger.count(ledger) == 30,
+		"반복 수거·추가 뒤에도 order 30"
+	)
+end
+
+-- Sprint 6 (12번): list가 돌려준 조각의 위치를 바꿀 수 없다
+do
+	local ledger = ShardLedger.new(Balance)
+	ShardLedger.add(ledger, shard("p"))
+	local ok = pcall(function()
+		(ShardLedger.list(ledger)[1] :: any).Position.X = 999
+	end)
+	assert(not ok and (ShardLedger.get(ledger, "p") :: any).Position.X == 1, "위치 동결")
+end

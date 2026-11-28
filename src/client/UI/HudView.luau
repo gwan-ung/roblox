@@ -3,8 +3,11 @@
 -- HUD 화면: 왼쪽 위 별가루·가방 패널, 가운데 위 알림, 오른쪽 아래 상점 버튼 (spec D15, In Scope 10).
 -- 상태나 통신은 갖지 않는다. HudController가 HudModel 결과를 넘겨 update한다.
 
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local TweenService = game:GetService("TweenService")
-local UserInputService = game:GetService("UserInputService")
+
+local Shared = ReplicatedStorage:WaitForChild("Shared")
+local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 
 local HudModel = require(script.Parent.HudModel)
 local Theme = require(script.Parent.Theme)
@@ -38,8 +41,7 @@ function HudView.new(parent: Instance): View
 	local stardust = Theme.label("Stardust", "0", 26, Theme.ACCENT)
 	stardust.Size = UDim2.new(1, 0, 0, 30)
 	stardust.Parent = stats
-	local stardustCaption =
-		Theme.label("StardustCaption", HudModel.Text.Stardust, 14, Theme.TEXT_DIM)
+	local stardustCaption = Theme.label("StardustCaption", UiText.Stardust, 14, Theme.TEXT_DIM)
 	stardustCaption.Position = UDim2.fromOffset(0, 30)
 	stardustCaption.Size = UDim2.new(1, 0, 0, 16)
 	stardustCaption.Font = Theme.FONT_BODY
@@ -69,11 +71,7 @@ function HudView.new(parent: Instance): View
 
 	local shopButton = Theme.button("ShopButton", HudModel.Text.Shop)
 	shopButton.AnchorPoint = Vector2.new(1, 1)
-	-- 터치 기기에서는 Roblox 기본 점프 버튼(오른쪽 아래, 큰 화면에서 최대 약 120 px)과 겹치지 않게 위로 올린다
-	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
-	shopButton.Position = if touchOnly
-		then UDim2.new(1, -16, 1, -200)
-		else UDim2.new(1, -16, 1, -16)
+	shopButton.Position = UDim2.new(1, -16, 1, -16) -- 입력 종류에 따라 HudController가 placeShop으로 옮긴다
 	shopButton.Size = UDim2.fromOffset(120, 56)
 	shopButton.Parent = gui
 
@@ -87,6 +85,16 @@ function HudView.new(parent: Instance): View
 		ShopButton = shopButton,
 		noticeToken = 0,
 	}
+end
+
+-- Shop 버튼 위치 (Sprint 6 D-S6-4). 마지막 입력이 터치면 Roblox 기본 점프 버튼 위로 올린다.
+-- 점프 버튼은 큰 화면에서 바닥에서 약 210 px까지 차지하므로 버튼 아래 면을 바닥에서 240 px에 둔다.
+HudView.TOUCH_SHOP_BOTTOM = 240
+
+function HudView.placeShop(view: View, touch: boolean)
+	view.ShopButton.Position = if touch
+		then UDim2.new(1, -16, 1, -HudView.TOUCH_SHOP_BOTTOM)
+		else UDim2.new(1, -16, 1, -16)
 end
 
 function HudView.update(view: View, model: HudModel.Model)

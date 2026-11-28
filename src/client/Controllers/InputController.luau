@@ -9,12 +9,13 @@ local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
+local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 
 local SwingEffect = require(script.Parent.Parent.UI.SwingEffect)
 
 local Names = Remotes.Names
-local TOOL_NAME = "LanternNet"
+local TOOL_NAME = InstanceNames.ToolName
 local MIN_SWING_INTERVAL = 0.12 -- 서버 Swing 한도(초당 10회)보다 조금 느리게
 
 local InputController = {}
@@ -28,7 +29,7 @@ local function onActivated(tool: Tool)
 		return
 	end
 	lastSwingAt = now
-	SwingEffect.flash(tool) -- 조각이 없어도 휘둘렀다는 것이 보이게
+	SwingEffect.flash(tool, InstanceNames.Lantern) -- 조각이 없어도 휘둘렀다는 것이 보이게
 	Remotes.event(Names.Swing):FireServer()
 end
 

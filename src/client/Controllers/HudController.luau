@@ -6,11 +6,13 @@
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local UserInputService = game:GetService("UserInputService")
 local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Config"):WaitForChild("Balance"))
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
+local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 
@@ -20,6 +22,23 @@ local ShopView = require(script.Parent.Parent.UI.ShopView)
 
 local Names = Remotes.Names
 local WORLD_WAIT_SECONDS = 30
+local POINTER_INPUTS: { [Enum.UserInputType]: boolean } = {
+	[Enum.UserInputType.Touch] = true,
+	[Enum.UserInputType.MouseButton1] = true,
+	[Enum.UserInputType.MouseButton2] = true,
+	[Enum.UserInputType.MouseButton3] = true,
+	[Enum.UserInputType.MouseMovement] = true,
+	[Enum.UserInputType.MouseWheel] = true,
+	[Enum.UserInputType.Keyboard] = true,
+	[Enum.UserInputType.Gamepad1] = true,
+	[Enum.UserInputType.Gamepad2] = true,
+	[Enum.UserInputType.Gamepad3] = true,
+	[Enum.UserInputType.Gamepad4] = true,
+	[Enum.UserInputType.Gamepad5] = true,
+	[Enum.UserInputType.Gamepad6] = true,
+	[Enum.UserInputType.Gamepad7] = true,
+	[Enum.UserInputType.Gamepad8] = true,
+}
 
 local HudController = {}
 
@@ -42,7 +61,7 @@ local function applyPrompt(prompt: Instance)
 end
 
 local function updatePrompts()
-	local world = Workspace:FindFirstChild("World")
+	local world = Workspace:FindFirstChild(InstanceNames.WorldFolder)
 	if world == nil then
 		return
 	end
@@ -59,7 +78,7 @@ local function render(snapshot: unknown)
 end
 
 local function onActionResult(remote: unknown, code: unknown, gained: unknown)
-	local notice = HudModel.notice(remote, code, gained)
+	local notice = HudModel.notice(env, remote, code, gained)
 	if notice == nil then
 		return
 	end
@@ -81,6 +100,19 @@ function HudController.Init()
 end
 
 function HudController.Start()
+	-- 마지막 입력이 터치면 Shop을 점프 버튼 위로 올리고, 입력 종류가 바뀔 때마다 다시 정한다 (D-S6-4)
+	-- 포인터·키 입력만 본다: 가속도계·텍스트 입력 같은 이벤트로 버튼이 오가지 않게 한다 (Sprint 6 #6)
+	local function placeShop(inputType: Enum.UserInputType)
+		if POINTER_INPUTS[inputType] then
+			HudView.placeShop(hud, inputType == Enum.UserInputType.Touch)
+		end
+	end
+	local initial = UserInputService:GetLastInputType()
+	if UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled then
+		initial = Enum.UserInputType.Touch
+	end
+	placeShop(initial)
+	UserInputService.LastInputTypeChanged:Connect(placeShop)
 	hud.ShopButton.Activated:Connect(function()
 		ShopView.toggle(shop)
 	end)
@@ -88,7 +120,7 @@ function HudController.Start()
 	Remotes.event(Names.ActionResult).OnClientEvent:Connect(onActionResult)
 	-- StreamingEnabled에서는 장벽이 나중에 들어오거나 나갔다 다시 들어온다. 들어올 때마다, 그리고 화면에 뜰 때 다시 적용한다.
 	task.spawn(function()
-		local world = Workspace:WaitForChild("World", WORLD_WAIT_SECONDS)
+		local world = Workspace:WaitForChild(InstanceNames.WorldFolder, WORLD_WAIT_SECONDS)
 		if world then
 			world.DescendantAdded:Connect(applyPrompt)
 			updatePrompts()

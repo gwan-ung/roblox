@@ -12,6 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
 local Collect = require(ReplicatedStorage.Shared.Util.Collect)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
+local LogText = require(ReplicatedStorage.Shared.Util.LogText)
 local MapService = require(ServerScriptService.Server.Services.MapService)
 local PlayerActions = require(ServerScriptService.Server.Services.PlayerActions)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
@@ -58,13 +59,9 @@ local function now(): number
 	return os.clock()
 end
 
--- 로그에 클라이언트 값을 그대로 찍지 않는다: 문자열은 앞 32자까지, 그 밖은 타입만.
+-- 로그에 클라이언트 값을 그대로 찍지 않는다: 앞 32자까지, 제어 문자는 이스케이프, 그 밖은 타입만 (LogText).
 local function describeArgument(value: unknown): string
-	if type(value) == "string" then
-		local shown = string.sub(value, 1, 32)
-		return if #value > 32 then `"{shown}"...({#value} chars)` else `"{shown}"`
-	end
-	return typeof(value)
+	return LogText.describe(value)
 end
 
 -- 서버가 아는 캐릭터 위치. 캐릭터가 없거나 죽었으면 nil.
@@ -80,6 +77,22 @@ local function originOf(player: Player): PlayerActions.Position?
 	end
 	local position = root.Position
 	return { X = position.X, Y = position.Y, Z = position.Z }
+end
+
+-- 같은 플레이어 × Remote의 거부 경고는 이 간격(초)에 한 번만 남긴다 (Sprint 6 D-S6-5)
+local REJECTION_LOG_SECONDS = 5
+local lastRejectionLogAt: { [Player]: { [string]: number } } = {}
+
+local function shouldLogRejection(player: Player, remote: string): boolean
+	local byRemote = lastRejectionLogAt[player] or {}
+	lastRejectionLogAt[player] = byRemote
+	local last = byRemote[remote]
+	local time = os.clock()
+	if last ~= nil and time - last < REJECTION_LOG_SECONDS then
+		return false
+	end
+	byRemote[remote] = time
+	return true
 end
 
 -- 저장이 거부됐을 때 클라이언트에 보내는 결과 코드
@@ -116,7 +129,7 @@ local function apply(
 	outcome: PlayerActions.Result,
 	argument: unknown
 ): boolean
-	if not ROUTINE[outcome.Code] then
+	if not ROUTINE[outcome.Code] and shouldLogRejection(player, remote) then
 		warn(
 			`[ActionService] {remote} rejected userId={player.UserId} code={outcome.Code} arg={describeArgument(
 				argument
@@ -180,6 +193,9 @@ end
 -- 빈도 제한을 통과한 요청만 처리하고, 처리 중 오류가 나도 그 요청만 버린다.
 local function connect(remote: string, handler: (Player, unknown) -> ())
 	Remotes.event(remote).OnServerEvent:Connect(function(player: Player, argument: unknown)
+		if player.Parent == nil then
+			return -- 퇴장 뒤 도착한 요청: 빈도 제한 상태를 다시 만들지 않는다
+		end
 		local allowed, firstExceed = RateLimit.allow(limiter, player, remote, now())
 		if not allowed then
 			if firstExceed then
@@ -209,6 +225,7 @@ function ActionService.Start()
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastSwingAt[player] = nil
 		lastReportAt[player] = nil
+		lastRejectionLogAt[player] = nil
 		RateLimit.forget(limiter, player)
 	end)
 end

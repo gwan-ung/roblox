@@ -79,7 +79,11 @@ local function onPlayerAdded(player: Player)
 	opening[player] = nil
 
 	if session == nil then
-		if reason == ProfileKeeper.Reason.Gone or reason == ProfileKeeper.Reason.Closing then
+		-- 떠났거나 서버가 닫히는 중이면 조용히 끝낸다 (종료 중 취소된 로드 포함, Sprint 6 N4)
+		local quiet = reason == ProfileKeeper.Reason.Gone
+			or reason == ProfileKeeper.Reason.Closing
+			or reason == ProfileSession.Reason.Cancelled
+		if quiet then
 			return
 		end
 		warn(`[ProfileService] load failed userId={player.UserId}: {describe(reason, detail)}`)

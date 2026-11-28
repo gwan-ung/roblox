@@ -206,3 +206,42 @@ do
 	local over = swing(data({ Bag = { Beach = 25, CloudForest = 5 } }), five)
 	assert(over.Code == Code.BagFull, "용량 초과 가방")
 end
+
+-- Sprint 6 (12번): 쿨다운을 지키는 값(SwingAccepted)을 성공과 빈 휘두르기 모두에서 고정한다
+do
+	local ok = swing(data(), five)
+	assert(
+		ok.Code == Code.Ok and ok.SwingAccepted == true,
+		"성공 휘두르기는 쿨다운을 쓴다"
+	)
+	local empty = swing(data(), {})
+	assert(
+		empty.Code == Code.NothingInRange and empty.SwingAccepted == true,
+		"빈 휘두르기도 쿨다운을 쓴다"
+	)
+	local early = swing(data(), five, { LastSwingAt = 99.9 })
+	assert(early.SwingAccepted == nil, "쿨다운에 걸리면 쓰지 않는다")
+end
+
+-- Sprint 6 (12번): 관측소 판정은 높이(Y)도 본다
+do
+	local obs = WorldLayout.Observatory
+	local bag = data({ Bag = { Beach = 1 } })
+	local top = obs.Center.Y + obs.Size.Y / 2
+	local above = { X = obs.Center.X, Y = top + 2.1, Z = obs.Center.Z }
+	local edge = { X = obs.Center.X, Y = top + 1.9, Z = obs.Center.Z }
+	assert(
+		PlayerActions.convert(env, bag, above).Code == Code.NotAtObservatory,
+		"관측소 위 2.1 studs는 밖"
+	)
+	assert(PlayerActions.convert(env, bag, edge).Code == Code.Ok, "관측소 위 1.9 studs는 안")
+end
+
+-- Sprint 6 (12번): 환전은 기존 별가루에 더한다
+do
+	local obs = WorldLayout.Observatory
+	local inside = { X = obs.Center.X, Y = obs.Center.Y, Z = obs.Center.Z }
+	local outcome =
+		PlayerActions.convert(env, data({ Stardust = 100, Bag = { CloudForest = 2 } }), inside)
+	assert(outcome.Data and outcome.Data.Stardust == 108, "기존 100 + 8")
+end

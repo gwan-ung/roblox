@@ -47,4 +47,7 @@ return PlayerStuff
 
 ## Exceptions
 
-Roblox가 요구하는 이름(`init.luau`)은 그대로 쓴다.
+- Roblox가 요구하는 이름(`init.luau`)은 그대로 쓴다.
+- 순수 모듈(require와 Roblox API를 쓰지 않고 Lune spec으로 검증하는 모듈)은 `server/Services`, `server/Data`, `client/UI`에 있어도
+  `<Name>.luau`로 둔다. Init/Start가 없으므로 Loader가 require해도 아무것도 실행하지 않는다.
+  예: `PlayerActions`, `ShardLedger`, `ShardSpawner`, `MapPlan`, `ProfileSchema`, `ProfileSession`, `ProfileKeeper`, `HudModel` (`docs/guides/testing.md`).

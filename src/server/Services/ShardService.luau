@@ -12,12 +12,13 @@ local ServerStorage = game:GetService("ServerStorage")
 local Workspace = game:GetService("Workspace")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local ShardLedger = require(ServerScriptService.Server.Services.ShardLedger)
 local ShardSpawner = require(ServerScriptService.Server.Services.ShardSpawner)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
 local DEBUG_FUNCTION_NAME = "ShardDebug"
-local FOLDER_NAME = "Shards"
+local FOLDER_NAME = InstanceNames.ShardFolder
 local TICK_SECONDS = 0.5
 local SHARD_SIZE = 1.2
 
@@ -88,7 +89,11 @@ function ShardService.syncParts()
 	end
 	for _, shard in ShardLedger.list(ledger) do
 		local existing: BasePart? = parts[shard.Id]
-		if not existing or existing.Parent ~= folder then
+		if existing and existing.Parent ~= folder then
+			existing:Destroy() -- 다른 곳으로 옮겨진 옛 파트를 남기지 않는다
+			existing = nil
+		end
+		if not existing then
 			parts[shard.Id] = makePart(shard)
 		end
 	end
@@ -135,7 +140,9 @@ local function createStudioDebug()
 		end
 		local origin = root.Position
 		local added = {}
-		local amount = if type(count) == "number" then math.clamp(math.floor(count), 1, 30) else 5
+		-- NaN·inf·문자열이면 기본값 5 (math.clamp는 NaN을 걸러 내지 못한다)
+		local finite = type(count) == "number" and count == count and math.abs(count) ~= math.huge
+		local amount = if finite then math.clamp(math.floor(count :: number), 1, 30) else 5
 		local targetZone = if type(zone) == "string" then zone else Balance.StartZone
 		-- 장부는 평소 상한까지 차 있다. 같은 구역의 스폰 조각(디버그 조각 제외)을 비워 자리를 만든다.
 		local evictable = {}

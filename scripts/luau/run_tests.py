@@ -11,6 +11,7 @@ spec이 0개이거나 하나라도 실패하면 종료 코드 1.
 from __future__ import annotations
 
 import argparse
+import re
 import shutil
 import subprocess
 import sys
@@ -24,6 +25,9 @@ from scripts.utf8_stdio import use_utf8  # noqa: E402
 SOURCE = ROOT / "src"
 PATTERN = "*.spec.luau"
 TIMEOUT_SECONDS = 30
+ROBLOX_INDEX = re.compile(
+    r"attempt to index nil with '(GetService|Parent|FindFirstChild|WaitForChild|Players|Workspace|ReplicatedStorage)'"
+)
 PURE_HINT = (
     "Lune에는 game과 script가 없다. 테스트 대상은 Roblox API와 script 기반 require를 쓰지 않는 "
     "순수 모듈이어야 한다 (docs/guides/testing.md)."
@@ -74,7 +78,8 @@ def run_one(lune: str, spec: Path) -> tuple[bool, str]:
         return False, f"시간 초과 ({TIMEOUT_SECONDS}초)"
     output = "\n".join(part for part in (result.stdout.strip(), result.stderr.strip()) if part)
     # Lune에서 game/script는 nil이라, 그 값을 인덱싱하면 "attempt to index nil with '<이름>'"이 난다.
-    if result.returncode != 0 and "attempt to index nil with" in output:
+    # 일반 nil 인덱스 버그에 잘못된 안내가 붙지 않게 game/script에서 흔히 쓰는 이름일 때만 안내한다.
+    if result.returncode != 0 and ROBLOX_INDEX.search(output):
         output += f"\nHINT: {PURE_HINT}"
     return result.returncode == 0, output
 

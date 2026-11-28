@@ -26,7 +26,7 @@ function ShopView.new(gui: ScreenGui, onBuy: (axis: string) -> ()): View
 	title.Size = UDim2.new(1, -60, 0, 36)
 	title.Parent = panel
 
-	local close = Theme.button("Close", "×")
+	local close = Theme.button("Close", HudModel.Text.Close)
 	close.AnchorPoint = Vector2.new(1, 0)
 	close.Position = UDim2.new(1, 0, 0, -4)
 	close.Size = UDim2.fromOffset(Theme.MIN_TOUCH, Theme.MIN_TOUCH)

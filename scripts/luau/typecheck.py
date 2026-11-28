@@ -123,6 +123,11 @@ def main() -> int:
         definitions = ensure_definitions().relative_to(ROOT).as_posix()
     except (RuntimeError, OSError) as error:
         print(f"typecheck: {error}")
+        if isinstance(error, OSError):
+            print(
+                "  FIX: 타입 정의 파일을 받으려면 네트워크가 필요하다. 연결을 확인하거나, "
+                f"다른 PC에서 받은 {DEFINITIONS_PATH.relative_to(ROOT).as_posix()}를 같은 경로에 둔다."
+            )
         return 1
 
     try:

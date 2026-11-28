@@ -56,17 +56,11 @@ for value, expected in
 		[1e12] = "1,000,000,000,000",
 	}
 do
-	assert(HudModel.formatNumber(value) == expected, `V4 {value}: {HudModel.formatNumber(value)}`)
+	assert(UiText.formatNumber(value) == expected, `V4 {value}: {UiText.formatNumber(value)}`)
 end
-assert(HudModel.formatNumber(999) == "999" and HudModel.formatNumber(1000) == "1,000", "V4 경계")
-assert(
-	HudModel.formatNumber(12.7) == "12" and HudModel.formatNumber(-5) == "0",
-	"V4 소수와 음수"
-)
-assert(
-	HudModel.formatNumber(0 / 0) == "0" and HudModel.formatNumber("7") == "0",
-	"V4 NaN과 문자열"
-)
+assert(UiText.formatNumber(999) == "999" and UiText.formatNumber(1000) == "1,000", "V4 경계")
+assert(UiText.formatNumber(12.7) == "12" and UiText.formatNumber(-5) == "0", "V4 소수와 음수")
+assert(UiText.formatNumber(0 / 0) == "0" and UiText.formatNumber("7") == "0", "V4 NaN과 문자열")
 
 -- V5: 상점 4줄, 첫 접속
 do
@@ -110,7 +104,11 @@ end
 do
 	local poor = HudModel.build(env, snapshot({ Stardust = 100 })).Unlock
 	assert(poor.Visible and poor.Zone == "CloudForest" and not poor.Affordable, "V8 부족")
-	assert(poor.Text == "Unlock Cloud Forest — 300 Stardust", `V8 문구 {poor.Text}`)
+	assert(
+		string.sub(poor.PromptText, 1, #"Cloud Forest — 300 Stardust")
+			== "Cloud Forest — 300 Stardust",
+		`V8 문구 {poor.PromptText}`
+	)
 	assert(poor.HintText == "Need 200 more Stardust", `V8 힌트 {poor.HintText}`)
 	local ready = HudModel.build(env, snapshot({ Stardust = 300 })).Unlock
 	assert(ready.Visible and ready.Affordable, "V8 가능")
@@ -146,25 +144,25 @@ assert(
 
 -- 알림 문구
 do
-	local gain = HudModel.notice("Swing", "Ok", 2)
+	local gain = HudModel.notice(env, "Swing", "Ok", 2)
 	assert(gain and gain.Text == "+2" and gain.Kind == "gain", "알림 수집")
-	assert(HudModel.notice("Swing", "Ok", 0) == nil, "알림 0개 수집은 없음")
-	local convert = HudModel.notice("Convert", "Ok", 1500)
+	assert(HudModel.notice(env, "Swing", "Ok", 0) == nil, "알림 0개 수집은 없음")
+	local convert = HudModel.notice(env, "Convert", "Ok", 1500)
 	assert(convert and convert.Text == "+1,500 Stardust", "알림 환전")
-	local full = HudModel.notice("Swing", "BagFull", nil)
+	local full = HudModel.notice(env, "Swing", "BagFull", nil)
 	assert(
 		full and full.Text == HudModel.Text.BagFull and full.Kind == "warn",
 		"알림 가방 가득"
 	)
 	assert(
-		HudModel.notice("Swing", "Cooldown", nil) == nil
-			and HudModel.notice("Swing", "NothingInRange", nil) == nil,
+		HudModel.notice(env, "Swing", "Cooldown", nil) == nil
+			and HudModel.notice(env, "Swing", "NothingInRange", nil) == nil,
 		"조용한 결과"
 	)
-	local unknown = HudModel.notice("BuyUpgrade", "SaveRejected", nil)
+	local unknown = HudModel.notice(env, "BuyUpgrade", "SaveRejected", nil)
 	assert(unknown and unknown.Kind == "error", "모르는 실패")
 	assert(
-		HudModel.notice("Swing", 5, nil) == nil and HudModel.notice(nil, nil, nil) == nil,
+		HudModel.notice(env, "Swing", 5, nil) == nil and HudModel.notice(env, nil, nil, nil) == nil,
 		"잘못된 인자"
 	)
 end
@@ -179,20 +177,23 @@ do
 		AlreadyUnlocked = "Already unlocked",
 	}
 	for code, text in expected do
-		local notice = HudModel.notice("BuyUpgrade", code, nil)
+		local notice = HudModel.notice(env, "BuyUpgrade", code, nil)
 		assert(notice and notice.Text == text, `알림 {code}: {notice and notice.Text}`)
 	end
-	local bought = HudModel.notice("BuyUpgrade", "Ok", nil)
+	local bought = HudModel.notice(env, "BuyUpgrade", "Ok", nil)
 	assert(
 		bought and bought.Text == "Upgrade purchased!" and bought.Kind == "info",
 		"알림 구매 성공"
 	)
-	local unlocked = HudModel.notice("UnlockZone", "Ok", nil)
+	local unlocked = HudModel.notice(env, "UnlockZone", "Ok", nil)
 	assert(
 		unlocked and unlocked.Text == "New zone unlocked!" and unlocked.Kind == "info",
 		"알림 해금 성공"
 	)
-	assert(HudModel.notice("Swing", "NoCharacter", nil) == nil, "캐릭터 없음은 조용히")
+	assert(
+		HudModel.notice(env, "Swing", "NoCharacter", nil) == nil,
+		"캐릭터 없음은 조용히"
+	)
 end
 
 -- 1차 평가 #4, #8: 최대 레벨을 넘은 저장 값은 상한으로 보여주고, 용량도 상한 레벨로 계산한다
@@ -237,4 +238,33 @@ do
 		"프롬프트 문구에 Unlock 중복 없음"
 	)
 	assert(not string.find(unlock.PromptText, "CloudForest", 1, true), "내부 ID 노출 없음")
+end
+
+-- Sprint 6 (15번): 해금할 수 있을 때도 프롬프트에 동사(unlock)가 없고 힌트가 고정되어 있다
+do
+	local ready = HudModel.build(env, snapshot({ Stardust = 300 })).Unlock
+	assert(ready.HintText == "Enough Stardust", `가능 힌트 {ready.HintText}`)
+	assert(
+		not string.find(string.lower(ready.PromptText), "unlock", 1, true),
+		`가능 문구 {ready.PromptText}`
+	)
+	assert(
+		ready.PromptText == "Cloud Forest — 300 Stardust · Enough Stardust",
+		"가능 문구 전체"
+	)
+end
+
+-- Sprint 6 (15번): 로드 중 알림 문구, inf 별가루, 공용 단어 일치
+do
+	local loading = HudModel.notice(env, "Swing", "NotLoaded", nil)
+	assert(
+		loading and loading.Text == "Loading your save…" and loading.Kind == "info",
+		"로드 중 알림"
+	)
+	local inf = HudModel.build(env, snapshot({ Stardust = math.huge }))
+	assert(inf.StardustText == "0" and inf.Stardust == 0, "inf 별가루는 0으로 보인다")
+	assert(
+		row(HudModel.build(env, snapshot()), "Radius").CostText == "10 Stardust",
+		"가격 문구는 UiText 단어"
+	)
 end

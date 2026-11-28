@@ -50,7 +50,7 @@ function ShardLedger.add(ledger: Ledger, shard: Shard): boolean
 	end
 	local stored: Shard = {
 		Id = shard.Id,
-		Position = { X = position.X, Y = position.Y, Z = position.Z },
+		Position = table.freeze({ X = position.X, Y = position.Y, Z = position.Z }),
 		Zone = shard.Zone,
 	}
 	ledger.byId[stored.Id] = table.freeze(stored)

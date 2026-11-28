@@ -1,7 +1,7 @@
 # Sprint Contract — Sprint 5: 랜턴 그물, 상태 동기화, HUD와 상점 — 2026-11-28
 
 > 상태: **sign-off됨 — 2026-11-28 (사용자)**
-> 근거: [spec.md](spec.md) In Scope 3(Tool 지급)·5(환전 요청)·7(해금 프롬프트)·9(동기화)·10(UI), D13(영어 UI), D15(디자인 지향점), 비기능 접근성, 완료 조건 전체. MVP의 마지막 스프린트다. 이전 스프린트: [archive/sprint-4-plan.md](archive/sprint-4-plan.md)
+> 근거: [spec.md](../spec.md) In Scope 3(Tool 지급)·5(환전 요청)·7(해금 프롬프트)·9(동기화)·10(UI), D13(영어 UI), D15(디자인 지향점), 비기능 접근성, 완료 조건 전체. MVP의 마지막 스프린트다. 이전 스프린트: [sprint-4-plan.md](sprint-4-plan.md)
 
 ## 목표 (1문장)
 
@@ -61,7 +61,7 @@
    - HUD와 상점 UI 구성 요소(`client/UI`)
    - Controller(`client/Controllers`): 상태 보관, 입력·프롬프트·버튼 → Remote, 결과 피드백
    - `client/Runtime`에서 Loader로 시작한다(기존 구조).
-4. 문서: [QUALITY_SCORE.md](../../docs/QUALITY_SCORE.md), [NETWORKING.md](../../docs/golden-principles/NETWORKING.md)(서버 → 클라이언트 예시), [setup.md](../../docs/guides/setup.md)에 Studio 절차 U1~U9를 넣는다.
+4. 문서: [QUALITY_SCORE.md](../../../docs/QUALITY_SCORE.md), [NETWORKING.md](../../../docs/golden-principles/NETWORKING.md)(서버 → 클라이언트 예시), [setup.md](../../../docs/guides/setup.md)에 Studio 절차 U1~U9를 넣는다.
 
 ## Out of Scope
 
