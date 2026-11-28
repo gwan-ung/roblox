@@ -1,0 +1,2 @@
+# Luau sources stay LF on every platform so stylua --check (line_endings = Unix) passes on Windows too.
+*.luau text eol=lf
