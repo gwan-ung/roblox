@@ -23,6 +23,10 @@ from collections.abc import Iterator
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from scripts.utf8_stdio import use_utf8  # noqa: E402
+
 # luau-lsp 1.70.1 태그의 커밋. rokit.toml의 luau-lsp 버전을 올리면 함께 갱신한다.
 DEFINITIONS_COMMIT = "0382dc76ca9b73df3c8e7c9cd85a8dd493cbd0ae"
 DEFINITIONS_URL = (
@@ -113,9 +117,6 @@ def relativize(output: str, workdir: Path) -> str:
 
 
 def main() -> int:
-    # Windows에서 출력이 파이프·파일로 가면 기본 인코딩(cp949 등)으로 쓰지 못하는 문자가 있다.
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
     try:
         rojo = require_tool("rojo")
         luau_lsp = require_tool("luau-lsp")
@@ -159,4 +160,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main())

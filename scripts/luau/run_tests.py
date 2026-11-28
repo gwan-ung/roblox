@@ -17,6 +17,10 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
+sys.path.insert(0, str(ROOT))
+
+from scripts.utf8_stdio import use_utf8  # noqa: E402
+
 SOURCE = ROOT / "src"
 PATTERN = "*.spec.luau"
 TIMEOUT_SECONDS = 30
@@ -79,9 +83,6 @@ def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("paths", nargs="*", help="spec 파일이나 폴더 (기본: src)")
     args = parser.parse_args(argv)
-    # Windows에서 출력이 파이프·파일로 가면 기본 인코딩(cp949 등)이 spec 출력의 문자를 못 써서 크래시한다.
-    for stream in (sys.stdout, sys.stderr):
-        stream.reconfigure(encoding="utf-8", errors="replace")  # type: ignore[union-attr]
 
     lune = shutil.which("lune")
     if lune is None:
@@ -114,4 +115,5 @@ def main(argv: list[str] | None = None) -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main())
