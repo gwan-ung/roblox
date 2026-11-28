@@ -45,6 +45,7 @@ local X = require(ReplicatedStorage.Shared.Util["My Module"])
 ## Exceptions
 
 - `*.spec.luau` 테스트 파일은 Lune에서 돌아야 하므로 `require("./모듈")` 같은 상대 문자열 require를 쓴다 (`docs/guides/testing.md`).
-  경계 테스트는 이 형태도 해석한다. 게임 코드에서 문자열 require를 쓸지는 Sprint 1 계약에서 정한다.
+  경계 테스트는 이 형태도 해석하고 레이어 규칙을 똑같이 적용한다. 게임 코드에는 문자열 require를 쓰지 않는다.
+  Lune으로 테스트할 순수 모듈은 require를 아예 하지 않고 필요한 값을 인자로 받는다 (`docs/guides/testing.md`).
 - `src/shared/Util/Loader.luau`만 동적 require를 쓴다 (`tests/architecture/layers.json`의 `dynamic_require_allowlist`).
 - 외부 패키지는 `ReplicatedStorage.Packages`, `ServerScriptService.ServerPackages` 아래에서 require하며 레이어 검사 대상이 아니다.

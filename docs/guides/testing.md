@@ -34,3 +34,13 @@
 **제약:** Lune에는 `game`과 `script`가 없다. 그래서 자동 테스트할 수 있는 모듈은 Roblox API와
 `script` 기반 require를 쓰지 않는 순수 모듈뿐이다. 계산과 판정 로직은 순수 모듈로 분리해 테스트하고,
 Roblox API가 필요한 동작은 Studio 플레이 테스트로 확인해 입력과 결과를 작업 보고에 적는다.
+
+**순수 모듈 작성 규칙** (예: `src/shared/Util/Economy.luau`, `src/shared/Util/Collect.luau`)
+
+- require를 하나도 하지 않는다. 밸런스 같은 설정 값은 함수 인자로 받는다. 호출하는 쪽(Service 등)이 설정 모듈과
+  순수 모듈을 각각 require해서 넘긴다.
+- 필요한 타입은 그 모듈이 직접 `export type`으로 정의한다 (`shared/Types`를 require하면 Lune에서 돌지 않는다).
+- `game`, `script`, `workspace`, Roblox 전역(`Vector3`, `Instance` 등)을 쓰지 않는다. 위치는 `{ X, Y, Z }` 구조로 받는다.
+- 잘못된 입력은 오류를 던지지 않고 `(nil, 사유 코드)`나 빈 결과로 돌려준다. 입력 테이블은 바꾸지 않는다.
+- spec의 require에도 레이어 규칙이 적용된다. `shared/Util`의 spec은 `shared/Config`를 require할 수 없으므로
+  필요한 설정 값을 spec 안에 둔다.

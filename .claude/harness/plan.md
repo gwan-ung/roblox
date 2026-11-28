@@ -1,87 +1,136 @@
-# Sprint Contract — Sprint 0: 도구 체인과 검증 인프라 — 2026-11-28
+# Sprint Contract — Sprint 1: 밸런스 값과 경제·수집 순수 로직 — 2026-11-28
 
 > 상태: **sign-off됨 — 2026-11-28 (사용자)**
-> 근거: [spec.md](spec.md) D16 "선행 작업 — Sprint 0". 이 계약은 의존성(`rokit.toml`)과 CI(`.github/workflows/ci.yml`)를 바꾼다. sign-off하면 그 변경도 승인한 것으로 본다([harness-standard.md §11](../harness-standard.md)).
+> 근거: [spec.md](spec.md) In Scope 2·3·5·6·7의 계산부, "초기 밸런스 값", 하드 임계값. 이전 스프린트: [archive/sprint-0-plan.md](archive/sprint-0-plan.md)
 
 ## 목표 (1문장)
 
-에이전트와 CI가 로컬 명령 하나(`make ci`)로 린트, 포맷, Luau 타입 검사, Luau 로직 테스트, 경계 테스트, 빌드를 모두 실행하고, 그 결과만으로 통과·실패를 판정할 수 있다.
+게임의 모든 숫자 규칙(업그레이드 효과와 가격, 환전, 구역 해금, 휘두르기 쿨다운, 수집 대상 선택)을 Roblox 없이 Lune으로 실행하고 검증할 수 있는 순수 모듈로 확정해서, 이후 스프린트의 Service가 계산 없이 이 모듈을 호출만 하게 한다.
+
+## 이번 계약에서 정하는 것
+
+**D-S1-1. 게임 코드에는 문자열 require를 도입하지 않는다.**
+- 순수 로직 모듈은 **require를 하나도 하지 않는다.** 밸런스 값은 함수 인자로 받는다.
+- 순수 모듈에서 쓰는 타입은 그 모듈이 직접 export한다.
+- 이유:
+  - Sprint 0에서 확인한 제약상, Lune에서 돌아가는 require 형태는 문자열 require뿐이다.
+  - 반대로 기존 규약([IMPORTS.md](../../docs/golden-principles/IMPORTS.md))은 instance 경로 require다.
+  - require가 없으면 두 환경의 차이가 사라지고, 규약과 `layers.json`을 바꿀 필요도 없다.
+  - 밸런스 값을 인자로 받으면, 테스트에서 작은 가짜 밸런스 표로 경계값을 시험하기도 쉽다.
+- 문자열 require는 spec 파일에서만 쓴다. 이미 IMPORTS.md 예외에 적혀 있다. 그 예외 문구 중 "Sprint 1에서 정한다"는 이 결정으로 바꾼다.
+
+**D-S1-2. 위치는 `{ X: number, Y: number, Z: number }` 테이블로 받는다.** (변경됨, 변경 이력 참고)
+- Roblox `Vector3`는 Luau 타입상 이 테이블 타입으로 인정되지 않는다. 그래서 호출하는 Service가 `{ X = p.X, Y = p.Y, Z = p.Z }`로 바꿔 넘긴다.
+- 순수 모듈은 Roblox 타입 이름도 참조하지 않는다. Lune 테스트는 일반 테이블을 쓴다.
+
+**D-S1-3. 가격은 `math.floor(기본가 × 성장률^현재레벨)`로 정수 처리한다.**
+- 별가루는 정수 재화이고, 반올림 규칙이 하나여야 클라이언트 표시와 서버 판정이 어긋나지 않는다.
 
 ## In Scope
 
-- `rokit install`로 rojo, selene, stylua를 설치하고, 현재 `src`에서 세 도구가 통과하는지 확인한다(빚 6). 통과하지 않으면 설정 오류를 고친다.
-- **luau-lsp 1.70.1**을 `rokit.toml`에 추가한다. `rojo sourcemap`과 Roblox 타입 정의 파일로 `src` 전체를 `analyze`하는 명령을 만든다. 타입 정의 파일은 특정 커밋이나 태그로 고정한다(빚 3).
-- **Lune 0.11.1**을 `rokit.toml`에 추가해 Luau 로직 테스트 러너로 쓴다(빚 2).
-  - 테스트 파일 규칙: 테스트 대상 모듈 옆에 `*.spec.luau`로 둔다. 그래야 "모든 `.luau`는 `src/<root>/<Layer>/` 아래" 규칙과 경계 테스트를 그대로 지킬 수 있다.
-  - `default.project.json`의 `globIgnorePaths`에 `**/*.spec.luau`를 추가해, 테스트 파일이 게임 빌드에 들어가지 않게 한다.
-  - 테스트를 찾아 실행하는 스크립트는 Python 표준 라이브러리로 만든다(기존 하네스 스크립트 관례). 파일마다 `lune run`을 실행하고, 종료 코드로 통과·실패를 집계한다.
-  - 테스트 대상 모듈 제약: Lune에는 `game`과 `script`가 없다. 그래서 테스트할 수 있는 모듈은 Roblox API와 `script` 기반 require를 쓰지 않는 순수 모듈로 한정한다. 이 제약을 [testing.md](../../docs/guides/testing.md)에 적는다.
-- 파이프라인을 증명하는 예시 spec 1개를 추가한다. 기존 순수 모듈 `shared/Config/GameConfig`를 대상으로 한다.
-- `Makefile`에 `typecheck`, `luau-test` 대상을 추가하고 `ci`에 포함한다. `ci.yml`에도 같은 명령으로 job을 추가한다(액션은 기존처럼 커밋 SHA로 고정).
-- 문서를 갱신한다.
-  - [testing.md](../../docs/guides/testing.md), [setup.md](../../docs/guides/setup.md), AGENTS.md 명령 표
-  - [QUALITY_SCORE.md](../../docs/QUALITY_SCORE.md)
-  - [tech-debt-tracker.md](../../docs/exec-plans/tech-debt-tracker.md): 2·3·6번 해결 행 삭제. 6번은 로컬 검증만 끝나므로 "첫 CI 실행 확인"으로 줄여서 남긴다.
-- 빚 1(기획 문서 없음) 해결: sign-off된 spec의 제품 내용을 `docs/product-specs/stardust-collector.md`로 옮기고, AGENTS.md 문서 지도에 추가한 뒤 tracker 1번을 삭제한다.
+1. **`src/shared/Config/Balance.luau`**: spec "초기 밸런스 값"과 관련 하드 임계값을 동결 테이블(`table.freeze`, 중첩 포함)로 정의한다.
+   - 업그레이드 4축(반경, 쿨다운, 휘두르기당 최대 개수, 가방 용량): Lv0 값, 레벨당 증감, 최대 레벨
+   - 가격: 기본가 10, 성장률 1.6
+   - 구역: 해변과 구름숲의 조각 가치, 재생성 시간, 활성 조각 상한, 해금 비용. 해변은 비용 없이 시작 구역
+   - 판정 허용 오차 +2 studs, 쿨다운 하한 0.25초
+2. **`src/shared/Util/Economy.luau`** (순수 모듈, 밸런스 인자). 다음 동작을 제공한다(함수 이름과 시그니처는 Generator가 정한다).
+   - 업그레이드 축과 레벨 → 효과 값. 쿨다운은 하한 0.25초로 고정한다.
+   - 업그레이드 축과 현재 레벨 → 다음 레벨 가격. 최대 레벨이면 "구매 불가"다.
+   - 상태(별가루, 업그레이드 레벨) + 축 → 구매 결과. 성공이면 새 상태를, 실패면 사유 코드(잘못된 축, 최대 레벨, 잔액 부족)를 돌려준다.
+   - 가방(구역별 개수) → 환전 결과(얻는 별가루, 비워진 가방). 알 수 없는 구역이나 음수·정수가 아닌 개수가 있으면 사유 코드로 실패한다.
+   - 상태 + 구역 ID → 해금 결과. 성공이면 새 상태를, 실패면 사유 코드(잘못된 구역, 이미 해금, 잔액 부족)를 돌려준다.
+   - 입력 상태는 변경하지 않는다. 결과는 새 테이블로 만든다.
+3. **`src/shared/Util/Collect.luau`** (순수 모듈, 밸런스 인자). 다음 동작을 제공한다.
+   - 쿨다운 판정: 마지막 휘두른 시각, 현재 시각, 쿨다운 → 허용 여부
+   - 수집 대상 선택: 캐릭터 위치, 반경(허용 오차 포함), 최대 개수, 가방 여유분, 해금된 구역 집합, 조각 목록(`id`, 위치, 구역) → 선택된 조각 id 목록
+     - 가까운 순으로 고른다. 거리가 같으면 id 순으로 고정한다(결정적 결과).
+     - 고르는 개수는 `min(최대 개수, 가방 여유분)`이다.
+     - 미해금 구역의 조각은 제외한다.
+     - 같은 id가 입력에 두 번 있어도 한 번만 고른다.
+4. 각 모듈 옆의 `*.spec.luau`: 아래 테스트 케이스를 모두 자동화한다.
+5. 문서 갱신
+   - [testing.md](../../docs/guides/testing.md): 순수 모듈 작성 규칙(require 없음, 밸런스 인자, 타입 직접 export)
+   - [IMPORTS.md](../../docs/golden-principles/IMPORTS.md): 예외 문구 갱신(D-S1-1)
+   - [QUALITY_SCORE.md](../../docs/QUALITY_SCORE.md): `shared/Util` 로직 테스트 "있음", 등급 갱신. Loader는 계속 Studio 전용이라 메모를 남긴다.
 
 ## Out of Scope
 
-- 게임 기능 코드(Sprint 1 이후)
-- GitHub 원격 생성과 push, 실제 CI 실행. 외부에 보이는 작업이라 별도 승인이 필요하다.
-- 문자열 require(`require("./X")`)를 프로젝트 규약으로 도입할지 결정 → Sprint 1 계약에서 정한다. 순수 모듈끼리 require가 필요해질 때 다룬다.
-- Roblox 안에서 도는 테스트(TestEZ, Jest-Lua, Open Cloud Luau 실행)
-- Wally, 배포 파이프라인
+- Service, Remote, DataStore, 맵, UI, 조각 스폰 (Sprint 2~5)
+- 조각을 실제로 월드에서 없애는 일, 두 플레이어가 같은 조각을 동시에 잡는 경우의 처리(spec T13). 이 모듈은 선택만 하고, 확정과 중복 방지는 Sprint 3의 서버 상태가 맡는다.
+- Remote 빈도 제한 모듈 (Sprint 3, 빚 4)
+- 플레이어 저장 데이터 스키마와 버전 (Sprint 2). 이 스프린트의 "상태"는 계산에 필요한 필드만 가진 입력 테이블이다.
+- tech-debt 8·9번
 
 ## 완료 조건
 
-- [ ] 깨끗한 체크아웃에서 `rokit install`이 성공하고, rojo, selene, stylua, luau-lsp, lune 다섯 도구의 버전이 `rokit.toml`과 일치한다.
-- [ ] `make ci`가 lint → typecheck → test(경계) → luau-test → build를 실행하고, 모두 통과하면 종료 코드 0을 돌려준다.
-- [ ] `GameConfig.spec.luau`가 실행되어 통과로 집계된다.
-- [ ] 일부러 실패하게 만든 spec은 러너가 실패로 보고하고, 파일 이름과 Lune 오류 메시지를 보여주며, 종료 코드가 0이 아니다.
-- [ ] 일부러 넣은 `--!strict` 타입 오류는 typecheck가 잡고 0이 아닌 종료 코드를 돌려준다.
-- [ ] `rojo build` 결과물에 `*.spec.luau`가 들어 있지 않다.
-- [ ] `ci.yml`의 job 명령이 Makefile 대상과 같고, 새 액션은 커밋 SHA로 고정되어 있다.
-- [ ] 문서 갱신이 끝났고, `python3 scripts/gc/run_all.py`가 문서-코드 어긋남을 보고하지 않는다.
+- [ ] Balance의 값이 spec "초기 밸런스 값" 표와 한 항목도 다르지 않다. 값마다 spec 테스트로 대조한다.
+- [ ] Balance와 그 안의 모든 하위 테이블이 동결되어, 수정하려 하면 오류가 난다.
+- [ ] Economy와 Collect는 require를 쓰지 않고, `game`·`script`·`workspace`·Roblox 전역(`Vector3`, `Instance` 등)도 참조하지 않는다. 검사는 grep으로 한다.
+- [ ] 아래 테스트 케이스 E1~E14, K1~K11이 모두 spec으로 자동화되어 통과한다.
+- [ ] 모든 실패 결과는 문서화된 사유 코드로 돌아오고, 오류를 던지지 않는다. 단, 밸런스 인자 자체가 없는 프로그래머 오류는 예외다.
+- [ ] 입력 상태와 가방 테이블이 함수 호출 후에도 변하지 않는다. 테스트로 확인한다.
+- [ ] `python scripts/luau/typecheck.py`, selene, stylua, 경계 테스트, luau-test, rojo build, GC가 모두 통과하고, push 후 GitHub CI도 통과한다.
 - [ ] `layers.json`과 `known-violations.json`은 바뀌지 않았다.
 
 ## 테스트 케이스
 
-| # | 입력 / 상황 | 기대 결과 |
-|---|-------------|-----------|
-| C1 | 현재 저장소에서 `make ci` | 모든 단계 통과, 종료 코드 0 |
-| C2 | spec 파일 0개인 상태로 러너 실행 | "테스트 0개"를 출력하고 실패로 처리한다(조용한 통과 방지) |
-| C3 | `assert(false, "boom")`인 임시 spec | 실패 1건, 파일 경로와 `boom` 출력, 종료 코드 ≠ 0 |
-| C4 | 문법 오류가 있는 임시 spec | 실패로 집계되고 다른 spec은 계속 실행된다 |
-| C5 | `game:GetService`를 쓰는 모듈을 require하는 임시 spec | 실패로 보고되고, 출력이나 문서에서 "순수 모듈만 테스트 가능" 제약을 확인할 수 있다 |
-| C6 | `local x: number = "a"`를 넣은 임시 모듈 | typecheck 실패, 파일과 행이 출력된다 |
-| C7 | `rojo build` 후 결과물 검사 | `.spec` 이름의 ModuleScript가 0개 |
-| C8 | 임시 spec을 레이어 밖 경로(예: `src/shared/Foo.spec.luau`)에 둠 | 경계 테스트가 unlayered-file로 잡는다 |
-| C9 | 임시 파일을 모두 제거한 뒤 `make ci` | C1과 같다(검증 흔적이 남지 않음) |
+**Economy (E)**
+
+| # | 입력 | 기대 |
+|---|------|------|
+| E1 | 각 축 Lv0, Lv1, 최대 레벨의 효과 값 | 반경 6/7/16, 쿨다운 1.0/0.925/0.25, 개수 2/3/10, 용량 20/30/220 (실수는 오차 1e-9 이내) |
+| E2 | 가격 Lv0, Lv1, Lv2, Lv3 | 10, 16, 25, 40 |
+| E3 | 각 축 최대 레벨의 다음 가격 | 구매 불가 |
+| E4 | 별가루 10, 반경 Lv0 구매 | 성공. 별가루 0, 반경 Lv1 |
+| E5 | 별가루 9, 반경 Lv0 구매 (spec T9) | 실패 "잔액 부족". 상태 변화 없음 |
+| E6 | 최대 레벨 축 구매 (spec T10) | 실패 "최대 레벨". 별가루 변화 없음 |
+| E7 | 축 ID가 `"Foo"`, `""`, 길이 10,000 문자열, `123`, `nil`, `{}` (spec T11) | 전부 실패 "잘못된 축". 오류를 던지지 않는다 |
+| E8 | 가방 {해변 10, 구름숲 5} 환전 (spec T8) | +30 별가루, 빈 가방 |
+| E9 | 빈 가방 환전 | +0, 빈 가방. 실패가 아니다 |
+| E10 | 가방에 알 수 없는 구역, 음수 개수, 1.5개 | 각각 실패. 사유 코드가 있다 |
+| E11 | 별가루 300, 구름숲 해금 | 성공. 별가루 0, 해금 집합에 구름숲 |
+| E12 | 별가루 299 구름숲 해금 / 이미 해금된 구름숲 / 해변 / `"Nebula"` / `nil` | 잔액 부족 / 이미 해금 / 이미 해금 / 잘못된 구역 / 잘못된 구역 |
+| E13 | 모든 함수 호출 전후의 입력 테이블 비교 | 입력이 바뀌지 않는다 |
+| E14 | 레벨이 음수, 최대 초과, 정수가 아님, NaN인 상태로 가격·효과·구매 | 실패 또는 구매 불가. 오류를 던지지 않는다 |
+
+**Collect (K)**
+
+| # | 입력 | 기대 |
+|---|------|------|
+| K1 | 쿨다운 1.0, 마지막 0, 현재 0.99 / 1.0 / 5 (spec T5) | 불가 / 허용 / 허용 |
+| K2 | 첫 휘두르기(마지막 시각 없음) | 허용 |
+| K3 | 반경 안 조각 5개, 최대 개수 2, 여유 충분 (spec T2) | 가장 가까운 2개 id |
+| K4 | 반경 안 조각 3개, 가방 여유 1 (spec T3) | 가장 가까운 1개 |
+| K5 | 가방 여유 0 (spec T4) | 빈 목록 |
+| K6 | 미해금 구름숲 조각이 가장 가까움 (spec T12) | 구름숲 조각 제외 |
+| K7 | 반경 6에서 거리 7.9인 조각과 8.1인 조각 (허용 오차 +2) | 7.9는 포함, 8.1은 제외. 정확히 8.0은 포함 |
+| K8 | 거리가 같은 조각 2개, 최대 개수 1 | id가 작은 쪽. 여러 번 호출해도 같다 |
+| K9 | 같은 id가 입력에 두 번 | 결과에 한 번만 |
+| K10 | 조각 0개 / 위치에 NaN이나 inf가 있음 / 반경 음수 | 빈 목록. 오류를 던지지 않는다 |
+| K11 | 조각 60개 (서버 전체 상한) | 올바른 결과. spec 하나가 1초 안에 끝난다 |
 
 ## 하드 임계값
 
-- `make ci` 전체가 로컬에서 3분 안에 끝난다(도구 설치 시간 제외).
-- 러너는 spec 하나가 30초를 넘으면 시간 초과 실패로 처리한다.
-- selene 에러 0, `stylua --check` 통과, 경계 테스트 통과, 새 파일은 300줄 이하.
-- 새 Python 코드는 표준 라이브러리만 쓴다.
+- spec 파일 하나 실행 시간 1초 이하 (러너 한도 30초와 별개)
+- 새 파일 300줄 이하, `--!strict`, selene 에러 0, stylua 통과
+- 순수 모듈의 require 0개
 
 ## 비기능 요구
 
-- 도구와 타입 정의 파일은 버전과 커밋으로 고정해 재현할 수 있게 한다.
-- Windows(Git Bash)와 Ubuntu CI 양쪽에서 같은 명령이 동작한다. `python3`가 없는 Windows에서는 `python`으로 대체할 수 있음을 setup.md에 적는다.
-- 비밀 값이 필요하지 않다.
-
-## 이후 스프린트 로드맵 (참고용, 각각 별도 계약과 sign-off)
-
-| Sprint | 범위 (spec In Scope 번호) |
-|--------|---------------------------|
-| 1 | Config 밸런스 값과 가격·판정 순수 로직 + Lune 테스트, 문자열 require 결정 (2, 3, 6의 계산부) |
-| 2 | `server/Data` Store: 로드·저장·세션 락·자동 저장·BindToClose (8) |
-| 3 | Net Remote 정의 + 빈도 제한 + 수집·환전·구매·해금 Service (3~7, 11) |
-| 4 | 회색 상자 맵 생성 + 조각 스폰 (1, 2) |
-| 5 | 클라이언트 동기화 + HUD·상점·해금 UI + 피드백 (9, 10) |
+- 순수 모듈은 클라이언트에도 복제된다(`shared`). 가격과 가치처럼 공개해도 되는 규칙만 담고, 서버만 알아야 할 값은 넣지 않는다([SECURITY.md](../../docs/SECURITY.md)).
+- 사유 코드는 문자열 상수로 export해서 Service와 UI가 같은 값을 쓰게 한다.
 
 ## 변경 이력
 
 - 2026-11-28: 초안 작성
-- 2026-11-28: 사용자 sign-off (rokit.toml·CI 변경 승인 포함)
+- 2026-11-28: 사용자 sign-off
+- 2026-11-28: D-S1-2 변경. 구현 중 타입 검사로 Vector3를 `{ X, Y, Z }` 테이블 타입에 넘길 수 없음을 확인했다. 사용자 선택에 따라 "Vector3를 그대로 넘긴다"를 "Service가 테이블로 바꿔 넘긴다"로 바꿨다. Collect의 Vector3 판별 분기는 지웠다.
+- 2026-11-28: 구현 메모(계약 변경 아님). `shared/Util`의 spec은 레이어 규칙상 `shared/Config/Balance`를 require할 수 없다. 그래서 spec 안에 spec 표와 같은 밸런스 값을 두고, 실제 Balance 값은 `Balance.spec.luau`가 대조한다.
+- 2026-11-28: 1차 평가(PASS, major 1·minor 6) 후 수정(계약 변경 아님).
+  - 쿨다운 하한 테스트를 가짜 밸런스로 추가했다.
+  - Balance.spec이 표의 모양(키 집합)과 Beach.UnlockCost까지 대조한다.
+  - 사본 drift를 막기 위해 `src/server/Services/BalanceRules.spec.luau`에서 실제 Balance로 계산을 검증한다.
+  - Collect.select는 구조가 잘못된 입력에 빈 결과를 돌려준다.
+  - 환전 결과가 유한 정수가 아니면 InvalidBag을 돌려준다.
+  - 해금 표시가 boolean이 아니면 InvalidState를 돌려준다.
+  - `Collect.canSwing`은 rules를 받아 MinCooldown 하한을 적용한다.

@@ -7,11 +7,11 @@
 | 레이어 | 코드 | 경계 검사 | 로직 테스트 | 등급 | 메모 |
 |--------|------|-----------|-------------|------|------|
 | `shared/Types` | 있음 | 적용 | 해당 없음 | A | |
-| `shared/Config` | 있음 | 적용 | 있음 | A | `GameConfig.spec.luau` |
-| `shared/Util` | 있음 | 적용 | 없음 | C | Loader는 Studio에서만 확인 가능 |
+| `shared/Config` | 있음 | 적용 | 있음 | A | `GameConfig.spec.luau`, `Balance.spec.luau` |
+| `shared/Util` | 있음 | 적용 | 있음 | B | Economy, Collect는 spec으로 검증. Loader는 Studio에서만 확인 가능 |
 | `shared/Net` | 없음 | 적용 | 없음 | - | |
 | `server/Data` | 없음 | 적용 | 없음 | - | |
-| `server/Services` | 없음 | 적용 | 없음 | - | |
+| `server/Services` | 있음 | 적용 | 있음 | C | 아직 Service 모듈은 없다. `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 테스트 |
 | `server/Runtime` | 있음 | 적용 | 없음 | C | |
 | `client/UI` | 없음 | 적용 | 없음 | - | |
 | `client/Controllers` | 없음 | 적용 | 없음 | - | |
