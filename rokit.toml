@@ -1,0 +1,5 @@
+# 도구 버전 고정. `rokit install`로 설치한다. 버전을 올릴 때는 CI 통과를 확인한다.
+[tools]
+rojo = "rojo-rbx/rojo@7.7.1"
+selene = "Kampfkarren/selene@0.32.0"
+stylua = "JohnnyMorganz/StyLua@2.6.0"

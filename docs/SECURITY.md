@@ -1,0 +1,45 @@
+# Security
+
+## Authentication
+
+| 흐름 | 방식 | 위치 |
+|------|------|------|
+| 플레이어 식별 | Roblox 플랫폼이 인증한 Player 객체 (서버가 받은 `player` 인자) | Remote 처리부 (`server/Services`) |
+| 배포 자동화 | Roblox Open Cloud API 키 | CI 비밀 저장소 (배포 파이프라인은 아직 없음) |
+
+클라이언트가 보낸 UserId나 Player 참조로 신원을 판단하지 않는다. 서버가 받은 첫 번째 인자 `player`만 믿는다.
+
+## Authorization
+
+- 서버 권한 모델: 게임 상태(재화, 인벤토리, 체력, 위치 판정)를 바꾸는 결정은 서버만 한다.
+- 강제 레이어: `server/Services`가 Remote 입력을 검증한다 (`docs/architecture/LAYERS.md`).
+- 클라이언트로 복제되는 `shared`에는 서버만 알아야 하는 값이나 로직을 두지 않는다.
+
+## Secrets Management
+
+- **보관:** 비밀 값은 저장소에 두지 않는다. 게임 런타임에서 필요한 외부 서비스 키는 Roblox의 비밀 저장 기능에,
+  CI에서 필요한 키는 CI 플랫폼의 비밀 저장소에 둔다.
+- **교체:** 수동. 유출이 의심되면 즉시 폐기하고 재발급한다.
+- **접근:** 서버 런타임과 CI만 읽는다. 클라이언트 코드와 `shared`에서는 접근하지 않는다.
+
+## Threat Model
+
+| 위협 | 대응 | 상태 |
+|------|------|------|
+| 조작된 Remote 인자 (임의 재화·아이템 지급) | 서버에서 타입·범위·소유 검증, 결과는 서버가 계산 | 규약 수립 (`docs/golden-principles/NETWORKING.md`) |
+| Remote 남용 (스팸) | 플레이어별 호출 빈도 제한 | 예정 (`docs/exec-plans/tech-debt-tracker.md`) |
+| 서버 코드 유출 | 서버 코드는 `src/server`에만 두고 client/shared에서 require 금지 | 적용 (경계 테스트) |
+| 데이터 유실·덮어쓰기 | 로드 실패 시 저장 금지, DataStore 접근을 `server/Data`로 한정 | 규약 수립 + 적용 (경계 테스트) |
+| 이동·전투 치팅 | 서버 측 타당성 검사 | 예정 (게임 기획 확정 후) |
+| 비밀 값 커밋 | 저장소에 비밀 금지, 리뷰에서 확인 | 규약 수립 |
+| 악성 외부 모델·패키지 | 출처를 확인한 패키지만 사용, 버전 고정 | 규약 수립 |
+
+## Dependencies
+
+- 보안에 영향을 주는 도구: Rojo(빌드 산출물 생성), CI 액션(커밋 SHA로 고정).
+- 갱신 정책: 수동. `rokit.toml`과 워크플로의 버전을 올릴 때 CI 통과를 확인한다.
+
+## Incident Response
+
+- 익스플로잇이나 데이터 문제를 발견하면 저장소 이슈로 기록하고 프로젝트 담당자에게 알린다.
+- 진행 중인 악용은 해당 Remote 처리를 서버에서 먼저 막고, 원인 수정은 그다음에 한다.

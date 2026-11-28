@@ -1,0 +1,7 @@
+# 레이어 간 require 제한은 selene에 해당 규칙이 없어 경계 테스트가 담당한다.
+# -> python3 scripts/arch/check.py (docs/architecture/LAYERS.md 참고)
+std = "roblox"
+
+[lints]
+deprecated = "deny"
+global_usage = "deny"

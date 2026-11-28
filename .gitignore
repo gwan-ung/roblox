@@ -1,0 +1,12 @@
+build/
+*.rbxl
+*.rbxlx
+*.rbxl.lock
+*.rbxlx.lock
+sourcemap.json
+Packages/
+ServerPackages/
+__pycache__/
+*.pyc
+roblox.yml
+.DS_Store

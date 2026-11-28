@@ -1,0 +1,20 @@
+# Quality Score
+
+레이어별 품질 등급. 등급이 바뀌는 작업을 하면 같은 커밋에서 고친다.
+
+등급: A 자동 검증 충분 / B 일부 자동 검증 / C 수동 확인만 / - 아직 코드 없음
+
+| 레이어 | 코드 | 경계 검사 | 로직 테스트 | 등급 | 메모 |
+|--------|------|-----------|-------------|------|------|
+| `shared/Types` | 있음 | 적용 | 해당 없음 | A | |
+| `shared/Config` | 있음 | 적용 | 해당 없음 | A | |
+| `shared/Util` | 있음 | 적용 | 없음 | C | Loader는 Studio에서만 확인 가능 |
+| `shared/Net` | 없음 | 적용 | 없음 | - | |
+| `server/Data` | 없음 | 적용 | 없음 | - | |
+| `server/Services` | 없음 | 적용 | 없음 | - | |
+| `server/Runtime` | 있음 | 적용 | 없음 | C | |
+| `client/UI` | 없음 | 적용 | 없음 | - | |
+| `client/Controllers` | 없음 | 적용 | 없음 | - | |
+| `client/Runtime` | 있음 | 적용 | 없음 | C | |
+
+하네스 자체: 경계 스캐너는 `tests/architecture/test_scanner.py`로 검증한다.

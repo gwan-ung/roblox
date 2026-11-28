@@ -1,0 +1,34 @@
+{
+  "source_root": "src",
+  "mounts": {
+    "ReplicatedStorage.Shared": "shared",
+    "ServerScriptService.Server": "server",
+    "StarterPlayer.StarterPlayerScripts.Client": "client",
+    "Players.LocalPlayer.PlayerScripts.Client": "client"
+  },
+  "external_prefixes": [
+    "ReplicatedStorage.Packages",
+    "ServerScriptService.ServerPackages",
+    "ServerStorage.ServerPackages"
+  ],
+  "layers": {
+    "shared/Types": [],
+    "shared/Config": ["shared/Types"],
+    "shared/Util": ["shared/Types"],
+    "shared/Net": ["shared/Types", "shared/Config"],
+    "server/Data": ["shared/Types", "shared/Config", "shared/Util", "shared/Net"],
+    "server/Services": ["server/Data", "shared/Types", "shared/Config", "shared/Util", "shared/Net"],
+    "server/Runtime": ["server/Services", "shared/Types", "shared/Config", "shared/Util", "shared/Net"],
+    "client/UI": ["shared/Types", "shared/Config", "shared/Util"],
+    "client/Controllers": ["client/UI", "shared/Types", "shared/Config", "shared/Util", "shared/Net"],
+    "client/Runtime": ["client/Controllers", "shared/Types", "shared/Config", "shared/Util", "shared/Net"]
+  },
+  "dynamic_require_allowlist": ["src/shared/Util/Loader.luau"],
+  "restricted_apis": [
+    {
+      "pattern": "DataStoreService",
+      "allowed_layers": ["server/Data"],
+      "fix": "DataStore 접근은 src/server/Data의 저장소 모듈에만 둔다. Service는 그 모듈의 함수를 호출하라."
+    }
+  ]
+}
