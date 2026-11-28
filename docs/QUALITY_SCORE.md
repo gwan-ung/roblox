@@ -10,8 +10,8 @@
 | `shared/Config` | 있음 | 적용 | 있음 | A | `GameConfig.spec.luau`, `Balance.spec.luau` |
 | `shared/Util` | 있음 | 적용 | 있음 | B | Economy, Collect는 spec으로 검증. Loader는 Studio에서만 확인 가능 |
 | `shared/Net` | 없음 | 적용 | 없음 | - | |
-| `server/Data` | 없음 | 적용 | 없음 | - | |
-| `server/Services` | 있음 | 적용 | 있음 | C | 아직 Service 모듈은 없다. `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 테스트 |
+| `server/Data` | 있음 | 적용 | 있음 | B | ProfileSchema, ProfileSession, ProfileKeeper는 가짜 DataStore와 협력 스케줄러 spec으로 검증. PlayerDataStore 어댑터는 Studio에서만 확인 가능 |
+| `server/Services` | 있음 | 적용 | 있음 | C | ProfileService는 Studio에서만 확인 가능 (`docs/guides/setup.md` DataStore 확인). `BalanceRules.spec.luau`는 통합 테스트 |
 | `server/Runtime` | 있음 | 적용 | 없음 | C | |
 | `client/UI` | 없음 | 적용 | 없음 | - | |
 | `client/Controllers` | 없음 | 적용 | 없음 | - | |

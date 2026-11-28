@@ -1,19 +1,22 @@
-# Eval — Sprint 1: 밸런스 값과 경제·수집 순수 로직 — 2026-11-28
+# Eval — Sprint 2: 플레이어 데이터 저장 — 2026-11-28
 
-체크리스트 원본은 [plan.md](plan.md)의 완료 조건, E1~E14, K1~K11, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
+체크리스트 원본은 [plan.md](plan.md)의 완료 조건, P1~P16, S1~S5, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
 
-| 회차 | 판정 | 결함 | 뮤테이션 | 처리 |
-|------|------|------|----------|------|
-| 1 | PASS | blocker 0, major 1, minor 6 | 28개 중 23개 잡음 (등가 2) | 7건 모두 수정 |
-| 2 | PASS | blocker 0, major 0, minor 3 | 72개 중 잡지 못한 비등가 뮤턴트는 테스트 공백으로 보고 | 이전 7건 수정 확인. 새 minor 3건은 tech-debt-tracker 10번에 기록 |
+| 회차 | 판정 | 결함 | 처리 |
+|------|------|------|------|
+| 1 | FAIL | blocker 1, major 3, minor 4 | blocker는 같은 서버 빠른 재접속 시 데이터 유실. ProfileKeeper를 추가하고 협력 스케줄러로 동시성 spec을 만들어 8건 모두 수정 |
+| 2 | PASS | blocker 0, major 0, minor 6 | 이전 8건 수정 확인. Evaluator의 독립 시뮬레이션(시나리오 93개)이 모두 통과. 새 minor 6건은 tech-debt-tracker 11번에 기록 |
 
-2회차의 새 minor 결함 (코드 동작은 모두 맞고, 회귀 테스트와 문서가 비어 있다):
+2회차의 새 minor 결함:
 
-- 가방 개수 검증 회귀 테스트. 합계가 유효한 정수가 되는 혼합 잘못된 가방이 필요하다.
-- 입력 가드 회귀 테스트: isState의 잘못된 Stardust와 Upgrades, canSwing의 inf·NaN 시각, select의 inf 반경·NaN BagFree·Position 없는 조각·문자열이 아닌 id.
-- `BalanceRules.spec.luau` 같은 통합 spec의 위치 예외가 testing.md에 없다. QUALITY_SCORE의 `server/Services` 코드 열이 부정확하다.
+- N1: 종료와 키 대기 시간을 실제 경과 시간이 아니라 대기 횟수로 센다. 부하가 크면 Roblox의 30초 한도를 넘길 수 있다.
+- N2: 해제가 저장소 오류로 끝나면 메모리의 최신 데이터를 버린다. 같은 서버로 재접속하면 저장소의 낡은 값을 받는다.
+- N3: 쓰기 경로에 테스트 공백이 있다. 해당 경로는 transform 미호출, 오류 상세, 표가 아닌 레코드, 검증 실패 뒤 Writing 해제, 종료 중 로드 성공 뒤 해제, KeyBusy 30초 경계, 종료 시간 초과 보고다.
+- N4: 종료 중 취소된 로드를 "load failed"로 기록하고, 로드 실패 문구로 킥한다.
+- N5: S6 절차가 같은 UserId 재접속을 보장하지 않는다. UserId가 같은지 확인하는 단계가 필요하다.
+- N6: ProfileKeeper의 track이 예외를 만나면 busy와 inFlight를 되돌리지 않는다. 현재 그 경로에 도달할 방법은 없다.
 
-실행하지 못한 항목 (2회차 기준):
+실행하지 못한 항목:
 
-- GitHub Actions 실행 (push 후 확인)
-- Studio: `rojo serve`로 동기화했을 때 `ServerScriptService.Server.Services`에 spec이 없는지, 플레이 시작 때 Loader 오류가 없는지
+- GitHub Actions (push 후 확인)
+- Studio 플레이 테스트 S1~S6 (`docs/guides/setup.md`). 게시된 서버의 ServerStorage에 ProfileDebug가 없는지도 확인해야 한다.

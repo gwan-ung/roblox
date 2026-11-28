@@ -29,7 +29,7 @@
 | 조작된 Remote 인자 (임의 재화·아이템 지급) | 서버에서 타입·범위·소유 검증, 결과는 서버가 계산 | 규약 수립 (`docs/golden-principles/NETWORKING.md`) |
 | Remote 남용 (스팸) | 플레이어별 호출 빈도 제한 | 예정 (`docs/exec-plans/tech-debt-tracker.md`) |
 | 서버 코드 유출 | 서버 코드는 `src/server`에만 두고 client/shared에서 require 금지 | 적용 (경계 테스트) |
-| 데이터 유실·덮어쓰기 | 로드 실패 시 저장 금지, DataStore 접근을 `server/Data`로 한정 | 규약 수립 + 적용 (경계 테스트) |
+| 데이터 유실·덮어쓰기 | 로드 실패 시 저장 금지, `UpdateAsync` 세션 락(다른 서버의 유효한 락이면 쓰지 않음, 300초 지나면 만료), 저장 데이터 버전이 더 높거나 손상되면 로드 실패로 처리, DataStore 접근을 `server/Data`로 한정 | 적용 (`src/server/Data/ProfileSession.luau`, 가짜 DataStore spec, 경계 테스트) |
 | 이동·전투 치팅 | 서버 측 타당성 검사 | 예정 (게임 기획 확정 후) |
 | 비밀 값 커밋 | 저장소에 비밀 금지, 리뷰에서 확인 | 규약 수립 |
 | 악성 외부 모델·패키지 | 출처를 확인한 패키지만 사용, 버전 고정 | 규약 수립 |
