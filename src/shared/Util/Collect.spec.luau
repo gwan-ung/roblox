@@ -142,3 +142,36 @@ local mixedShards: { any } = { 5, "x", shard("ok", 1) }
 local okMixed, mixedResult = pcall(Collect.select, Balance, query(), mixedShards :: any)
 assert(okMixed, "조각 목록의 테이블이 아닌 원소가 오류를 던졌다")
 same(mixedResult, { "ok" }, "테이블이 아닌 원소 무시")
+
+-- 비정상 시각: inf, NaN, -inf, 문자열 시각은 휘두르기를 허용하지 않는다.
+assert(not Collect.canSwing(Balance, 0, math.huge, 1.0), "canSwing now inf")
+assert(not Collect.canSwing(Balance, nil, 0 / 0, 1.0), "canSwing now NaN 첫 휘두르기")
+assert(not Collect.canSwing(Balance, -math.huge, 0, 1.0), "canSwing lastSwingAt -inf")
+assert(not Collect.canSwing(Balance, "0" :: any, 5, 1.0), "canSwing lastSwingAt 문자열")
+
+-- 비정상 질의 수치는 빈 결과
+for label, overrides in
+	{
+		radiusInf = { Radius = math.huge },
+		maxCountInf = { MaxCount = math.huge },
+		bagFreeNaN = { BagFree = 0 / 0 },
+		maxCountString = { MaxCount = "2" },
+	} :: { [string]: { [string]: any } }
+do
+	local ok, result = pcall(Collect.select, Balance, query(overrides), five)
+	assert(ok, `잘못된 질의 {label}가 오류를 던졌다`)
+	same(result, {}, `잘못된 질의 {label}`)
+end
+
+-- 위치가 없거나 Id가 문자열이 아닌 조각은 오류 없이 건너뛴다.
+for label, broken in
+	{
+		noPosition = { Id = "noPosition", Zone = "Beach" },
+		numericId = { Id = 7, Position = { X = 1, Y = 0, Z = 0 }, Zone = "Beach" },
+		nilId = { Position = { X = 2, Y = 0, Z = 0 }, Zone = "Beach" },
+	} :: { [string]: any }
+do
+	local ok, result = pcall(Collect.select, Balance, query(), { broken, shard("ok", 3) } :: any)
+	assert(ok, `잘못된 조각 {label}가 오류를 던졌다`)
+	same(result, { "ok" }, `잘못된 조각 {label} 건너뛰기`)
+end

@@ -204,3 +204,42 @@ for _, mark in { 1, "yes", {} } :: { any } do
 	local _, buyReason = Economy.buyUpgrade(Balance, corrupted, "Radius")
 	assert(buyReason == Reason.InvalidState, `손상된 해금 표시로 구매 {typeof(mark)}`)
 end
+
+-- 섞인 잘못된 가방: 합계가 유효한 정수여도 원소 하나하나를 검사해 거부한다.
+for label, mixedBag in
+	{
+		negativeHidden = { Beach = -1, CloudForest = 1 },
+		fractionsSumToInteger = { Beach = 0.5, CloudForest = 0.125 },
+		stringCount = { Beach = "3" },
+	} :: { [string]: any }
+do
+	local ok, result, mixedReason = pcall(Economy.convert, Balance, mixedBag)
+	assert(
+		ok and result == nil and mixedReason == Reason.InvalidBag,
+		`섞인 잘못된 가방 {label}: {mixedReason}`
+	)
+end
+
+-- 잘못된 상태: Stardust, Upgrades, UnlockedZones 키가 비정상이면 구매·해금 모두 InvalidState.
+local badStates: { [string]: any } = {
+	stardustNaN = { Stardust = 0 / 0, Upgrades = {}, UnlockedZones = {} },
+	stardustInf = { Stardust = math.huge, Upgrades = {}, UnlockedZones = {} },
+	stardustNegative = { Stardust = -5, Upgrades = {}, UnlockedZones = {} },
+	stardustFraction = { Stardust = 10.5, Upgrades = {}, UnlockedZones = {} },
+	stardustString = { Stardust = "100", Upgrades = {}, UnlockedZones = {} },
+	upgradesNumber = { Stardust = 1000, Upgrades = 5, UnlockedZones = {} },
+	zoneKeyNumber = { Stardust = 1000, Upgrades = {}, UnlockedZones = { [1] = true } },
+}
+for label, badState in badStates do
+	local okBuy, bought2, buyReason = pcall(Economy.buyUpgrade, Balance, badState, "Radius")
+	assert(
+		okBuy and bought2 == nil and buyReason == Reason.InvalidState,
+		`잘못된 상태로 구매 {label}: {buyReason}`
+	)
+	local okUnlock, unlocked2, unlockReason =
+		pcall(Economy.unlockZone, Balance, badState, "CloudForest")
+	assert(
+		okUnlock and unlocked2 == nil and unlockReason == Reason.InvalidState,
+		`잘못된 상태로 해금 {label}: {unlockReason}`
+	)
+end
