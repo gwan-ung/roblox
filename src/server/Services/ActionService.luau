@@ -12,6 +12,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
 local Collect = require(ReplicatedStorage.Shared.Util.Collect)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
+local MapService = require(ServerScriptService.Server.Services.MapService)
 local PlayerActions = require(ServerScriptService.Server.Services.PlayerActions)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
 local RateLimit = require(ReplicatedStorage.Shared.Util.RateLimit)
@@ -105,6 +106,7 @@ local function apply(
 	end
 	if outcome.Claim then
 		ShardLedger.claim(ShardService.ledger(), outcome.Claim)
+		ShardService.syncParts() -- 수거한 조각 파트를 바로 지운다
 	end
 	return true
 end
@@ -135,7 +137,9 @@ end
 
 local function onUnlockZone(player: Player, zone: unknown)
 	local outcome = PlayerActions.unlockZone(env, ProfileService.getData(player), zone)
-	apply(player, Names.UnlockZone, outcome, zone)
+	if apply(player, Names.UnlockZone, outcome, zone) and outcome.Code == Code.Ok then
+		MapService.refreshPlayer(player) -- 장벽 통과를 바로 반영한다
+	end
 end
 
 -- 빈도 제한을 통과한 요청만 처리하고, 처리 중 오류가 나도 그 요청만 버린다.

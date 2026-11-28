@@ -9,11 +9,11 @@
 | 레이어 | 코드 | 경계 검사 | 로직 테스트 | 등급 | 메모 |
 |--------|------|-----------|-------------|------|------|
 | `shared/Types` | 있음 | 적용 | 해당 없음 | A | |
-| `shared/Config` | 있음 | 적용 | 있음 | A | `GameConfig.spec.luau`, `Balance.spec.luau`, `WorldLayout.spec.luau` |
+| `shared/Config` | 있음 | 적용 | 있음 | A | `GameConfig.spec.luau`, `Balance.spec.luau`, `WorldLayout.spec.luau` (맵 동선은 `MapPlan.spec.luau`가 검사) |
 | `shared/Util` | 있음 | 적용 | 있음 | B | Economy, Collect, RateLimit은 spec으로 검증. Loader는 Studio에서만 확인 가능 |
 | `shared/Net` | 있음 | 적용 | 해당 없음 | C | Remotes는 인스턴스 생성만 한다. Studio에서 확인 (`docs/guides/setup.md` Remote 확인) |
 | `server/Data` | 있음 | 적용 | 있음 | B | ProfileSchema, ProfileSession, ProfileKeeper는 가짜 DataStore와 협력 스케줄러 spec으로 검증. PlayerDataStore 어댑터는 Studio에서만 확인 가능 |
-| `server/Services` | 있음 | 적용 | 있음 | B | PlayerActions, ShardLedger는 spec으로 검증. ProfileService, ShardService, ActionService는 Studio에서만 확인 가능 (`docs/guides/setup.md`). `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 spec |
+| `server/Services` | 있음 | 적용 | 있음 | B | PlayerActions, ShardLedger, ShardSpawner, MapPlan은 spec으로 검증. ProfileService, ShardService, ActionService, MapService는 Studio에서만 확인 가능 (`docs/guides/setup.md`). `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 spec |
 | `server/Runtime` | 있음 | 적용 | 없음 | C | |
 | `client/UI` | 없음 | 적용 | 없음 | - | |
 | `client/Controllers` | 없음 | 적용 | 없음 | - | |

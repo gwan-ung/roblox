@@ -69,7 +69,9 @@ print(debug:Invoke("setStardust", player, 123))
 
 수집·환전·구매·해금 Remote(`ActionService`)를 확인한다. 판정 로직은 `PlayerActions.spec.luau`가 자동으로 검증한다.
 전제는 DataStore 확인과 같다. 서버 쪽 명령은 명령창 Server 보기, `FireServer`는 Client 보기에서 실행한다.
-Studio에서만 `ServerStorage.ShardDebug`로 플레이어 근처(반경 3 studs)에 장부 조각을 넣을 수 있다. 월드에 파트는 아직 없다(Sprint 4).
+Studio에서만 `ServerStorage.ShardDebug`로 플레이어 근처(반경 3 studs)에 조각을 넣을 수 있다. 장부는 평소 상한까지 차 있으므로,
+디버그는 같은 구역의 스폰 조각을 그만큼 비우고 넣는다(한 번에 최대 30개, 비울 스폰 조각이 모자라면 그만큼 적게 넣고 경고한다).
+넣은 조각은 월드 파트로도 보인다.
 
 ```lua
 -- Server 보기
@@ -89,6 +91,26 @@ remotes.Swing:FireServer()
 | R4 | `BuyUpgrade:FireServer("Radius")`, `("Foo")`, `({})` | 첫 번째만 반영(별가루가 충분하면). 나머지는 `rejected` 경고만, 서버 오류 없음 |
 | R5 | 별가루 300 이상에서 `UnlockZone:FireServer("CloudForest")` 두 번 | 처음에 해금, 두 번째는 변화 없음 |
 | R6 | 정지 후 다시 플레이 | R1~R5 결과가 그대로 저장되어 있다 |
+
+## 맵과 조각 확인 (Studio)
+
+서버가 시작하면 `MapService`가 `Workspace.World`(회색 상자 맵)를 만들고, `ShardService`가 `Workspace.Shards`에 조각을 띄운다.
+
+**전제: 빈 플레이스를 쓴다.** Studio 기본 템플릿의 `Baseplate`, `World` 밖의 `SpawnLocation`, 채워진 Terrain은
+장벽을 옆으로 돌아가는 길을 만들거나 시작 위치를 둘로 만든다. `MapService`는 이런 것을 찾으면 출력 창에 경고만 남기고 아무것도 지우지 않는다.
+플레이스 파일과 게시할 플레이스에서 직접 지운다(`rojo build`로 만든 플레이스에는 없다). 플레이 시작 때 `[MapService]` 경고가 없어야 한다.
+맵 동선(바닥, 길, 장벽, 관측소)은 `MapPlan.spec.luau`가, 조각 스폰은 `ShardSpawner.spec.luau`가 자동으로 검사한다.
+캐릭터 이동은 직접 걷거나 Server 보기 명령창에서 `player.Character:PivotTo(CFrame.new(x, y, z))`로 옮긴다.
+
+| # | 절차 | 기대 |
+|---|------|------|
+| M1 | 플레이 시작 | 해변 바닥(시작 위치 0, 1, 30) 위에서 시작한다. 하늘이 밤이고 출력 창에 오류가 없다. `Workspace.World`에 구조물이 있다 |
+| M2 | 해변 둘러보기 | 빛나는 청백색 조각 30개가 떠 있다. 남쪽(-Z)에 관측소(0, 0, -60)가 보인다 |
+| M3 | 조각 옆에서 Client 보기 `remotes.Swing:FireServer()` | 가까운 조각 2개가 바로 사라지고 가방이 +2가 된다. 약 3~3.6초 뒤 해변 어딘가에 2개가 다시 생긴다 |
+| M4 | 해변 남쪽 끝 다리를 따라 이동(미해금) | 다리 중간(Z -110)의 반투명 보라색 장벽에 막힌다. 점프하거나 옆으로 돌아도 지나가지 못한다 |
+| M5 | 별가루 300 이상에서 `UnlockZone:FireServer("CloudForest")` 뒤 다시 이동 | 장벽을 지나 계단을 올라 구름숲(높이 40)에 도착한다. 보라색 조각 30개가 보인다 |
+| M6 | 구름숲에서 `player.Character.Humanoid.Health = 0`, 다시 생성된 뒤 장벽으로 이동 | 해금 상태가 유지되어 통과한다 |
+| M7 | 정지 후 다시 플레이 | 해금이 저장되어 있어 장벽을 바로 통과한다. `Workspace.World`는 한 벌만 있다 |
 
 ## 폴더와 Studio 위치
 

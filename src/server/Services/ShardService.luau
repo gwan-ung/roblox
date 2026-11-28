@@ -1,31 +1,112 @@
 --!strict
 
--- 서버의 조각 장부를 갖는다. 월드에 조각 파트를 놓고 재생성하는 일은 Sprint 4에서 여기에 더한다.
+-- 서버의 조각 장부와 월드 조각 파트 (.claude/harness/plan.md Sprint 3 D-S3-3, Sprint 4 D-S4-4).
+-- 0.5초마다 ShardSpawner가 정한 조각을 장부에 넣고, 장부와 Workspace.Shards의 파트를 맞춘다.
+-- 장부가 진실의 원천이다. 파트는 표시용이라 클라이언트가 지우거나 옮겨도 판정은 바뀌지 않는다.
 -- Studio에서만 ServerStorage.ShardDebug(BindableFunction)로 장부에 조각을 넣어 시험할 수 있다 (docs/guides/setup.md).
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
 local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
+local Workspace = game:GetService("Workspace")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
 local ShardLedger = require(ServerScriptService.Server.Services.ShardLedger)
+local ShardSpawner = require(ServerScriptService.Server.Services.ShardSpawner)
+local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
 local DEBUG_FUNCTION_NAME = "ShardDebug"
+local FOLDER_NAME = "Shards"
+local TICK_SECONDS = 0.5
+local SHARD_SIZE = 1.2
 
 local ShardService = {}
 
 local ledger: ShardLedger.Ledger
-local nextId = 0
-
--- 새 조각 Id (서버 안에서 유일)
-function ShardService.newId(): string
-	nextId += 1
-	return `shard-{nextId}`
-end
+local spawner: ShardSpawner.Spawner
+local folder: Folder? = nil
+local parts: { [string]: BasePart } = {}
+local random = Random.new()
+local nextDebugId = 0
 
 function ShardService.ledger(): ShardLedger.Ledger
 	return ledger
+end
+
+local function zoneColor(zone: string): Color3
+	local info = (WorldLayout.Zones :: any)[zone]
+	local value = info and info.ShardColor or { R = 255, G = 255, B = 255 }
+	return Color3.fromRGB(value.R, value.G, value.B)
+end
+
+local function makePart(shard: ShardLedger.Shard): BasePart
+	local part = Instance.new("Part")
+	part.Name = shard.Id
+	part.Shape = Enum.PartType.Ball
+	part.Size = Vector3.new(SHARD_SIZE, SHARD_SIZE, SHARD_SIZE)
+	part.Position = Vector3.new(shard.Position.X, shard.Position.Y, shard.Position.Z)
+	part.Material = Enum.Material.Neon
+	part.Color = zoneColor(shard.Zone)
+	part.Anchored = true
+	part.CanCollide = false
+	part.CanTouch = false
+	part.CanQuery = false
+	part.CastShadow = false
+	local light = Instance.new("PointLight")
+	light.Color = part.Color
+	light.Range = 8
+	light.Brightness = 1.5
+	light.Parent = part
+	part.Parent = folder
+	return part
+end
+
+local function ensureFolder()
+	if folder ~= nil and folder.Parent == Workspace then
+		return
+	end
+	local existing = Workspace:FindFirstChild(FOLDER_NAME)
+	if existing then
+		existing:Destroy() -- 장부와 맞지 않는 이전 파트를 남기지 않는다
+	end
+	local created = Instance.new("Folder")
+	created.Name = FOLDER_NAME
+	created.Parent = Workspace
+	folder = created
+	table.clear(parts) -- 이전 폴더와 함께 사라진 파트는 다시 만든다
+end
+
+-- 장부와 파트를 맞춘다: 장부에 없는 파트는 지우고, 파트가 없는 조각은 만든다. 수거 직후 ActionService도 부른다.
+function ShardService.syncParts()
+	ensureFolder()
+	for id, part in parts do
+		if ShardLedger.get(ledger, id) == nil then
+			part:Destroy()
+			parts[id] = nil
+		end
+	end
+	for _, shard in ShardLedger.list(ledger) do
+		local existing: BasePart? = parts[shard.Id]
+		if not existing or existing.Parent ~= folder then
+			parts[shard.Id] = makePart(shard)
+		end
+	end
+end
+
+local function tick()
+	local counts: { [string]: number } = {}
+	for zone in Balance.Zones :: { [string]: any } do
+		counts[zone] = ShardLedger.count(ledger, zone)
+	end
+	for _, shard in
+		ShardSpawner.plan(spawner, counts, os.clock(), function(): number
+			return random:NextNumber()
+		end)
+	do
+		ShardLedger.add(ledger, shard)
+	end
+	ShardService.syncParts()
 end
 
 local function createStudioDebug()
@@ -54,21 +135,44 @@ local function createStudioDebug()
 		end
 		local origin = root.Position
 		local added = {}
-		local amount = if type(count) == "number" then math.clamp(math.floor(count), 1, 60) else 5
+		local amount = if type(count) == "number" then math.clamp(math.floor(count), 1, 30) else 5
+		local targetZone = if type(zone) == "string" then zone else Balance.StartZone
+		-- 장부는 평소 상한까지 차 있다. 같은 구역의 스폰 조각(디버그 조각 제외)을 비워 자리를 만든다.
+		local evictable = {}
+		for _, existing in ShardLedger.list(ledger) do
+			if existing.Zone == targetZone and string.sub(existing.Id, 1, 6) ~= "debug-" then
+				table.insert(evictable, existing.Id)
+			end
+		end
 		for index = 1, amount do
 			local angle = index * 2 * math.pi / amount
+			nextDebugId += 1
 			local shard = {
-				Id = ShardService.newId(),
+				Id = `debug-{nextDebugId}`,
 				Position = {
 					X = origin.X + math.cos(angle) * 3,
 					Y = origin.Y,
 					Z = origin.Z + math.sin(angle) * 3,
 				},
-				Zone = if type(zone) == "string" then zone else Balance.StartZone,
+				Zone = targetZone,
 			}
+			local zoneRule = (Balance.Zones :: any)[targetZone]
+			local zoneFull = zoneRule ~= nil
+				and ShardLedger.count(ledger, targetZone) >= zoneRule.MaxActive
+			local totalFull = ShardLedger.count(ledger) >= Balance.MaxActiveShards
+			if (zoneFull or totalFull) and #evictable > 0 then
+				ShardLedger.claim(ledger, { table.remove(evictable) :: string })
+			end
 			if ShardLedger.add(ledger, shard) then
 				table.insert(added, shard.Id)
 			end
+		end
+		ShardService.syncParts()
+		if #added < amount then
+			-- 비울 수 있는 스폰 조각(디버그 조각 제외)이 모자라거나 구역 이름이 잘못되면 요청보다 적게 들어간다
+			warn(
+				`[ShardService] ShardDebug spawnNear added {#added} of {amount} (zone={targetZone})`
+			)
 		end
 		return added
 	end
@@ -77,12 +181,32 @@ end
 
 function ShardService.Init()
 	ledger = ShardLedger.new(Balance)
+	local areas = {}
+	for zone, info in WorldLayout.Zones :: { [string]: any } do
+		areas[zone] = info.SpawnArea
+	end
+	spawner = ShardSpawner.new(Balance, areas)
+	ensureFolder()
 end
 
 function ShardService.Start()
 	if RunService:IsStudio() then
 		createStudioDebug()
 	end
+	-- 한 번의 오류로 재생성이 서버 수명 동안 멈추지 않게 한다 (첫 틱 포함)
+	local function safeTick()
+		local ok, err = pcall(tick :: any)
+		if not ok then
+			warn(`[ShardService] tick failed: {err}`)
+		end
+	end
+	safeTick()
+	task.spawn(function()
+		while true do
+			task.wait(TICK_SECONDS)
+			safeTick()
+		end
+	end)
 end
 
 return ShardService

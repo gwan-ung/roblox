@@ -22,7 +22,22 @@ for zone in Balance.Zones do
 	local layout = (WorldLayout.Zones :: any)[zone]
 	assert(layout ~= nil, `WorldLayout에 구역 {zone}이 없다`)
 	assertBox(layout.SpawnArea, `{zone}.SpawnArea`)
+	assertBox(layout.Ground, `{zone}.Ground`)
+	local shardColor = layout.ShardColor
+	for _, channel in { "R", "G", "B" } do
+		local value = shardColor and shardColor[channel]
+		assert(
+			type(value) == "number" and value >= 0 and value <= 255,
+			`{zone}.ShardColor.{channel}`
+		)
+	end
 end
+assertBox(WorldLayout.Spawn, "Spawn")
+assert(#WorldLayout.Path >= 2, "Path는 두 칸 이상")
+for index, step in WorldLayout.Path do
+	assertBox(step, `Path[{index}]`)
+end
+assert(type(WorldLayout.StepRise) == "number" and WorldLayout.StepRise > 0, "StepRise")
 for zone in WorldLayout.Zones do
 	assert((Balance.Zones :: any)[zone] ~= nil, `Balance에 없는 구역 {zone}`)
 end

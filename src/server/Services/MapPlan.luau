@@ -1,0 +1,159 @@
+--!strict
+
+-- 맵 계획: WorldLayout → 만들 파트 명세 목록 (.claude/harness/plan.md D-S4-1, D-S4-5).
+-- 순수 모듈이다: require를 하지 않고 Roblox API를 쓰지 않는다. 인스턴스 생성은 MapService가 한다.
+-- 색은 0~255 RGB, 재질은 Enum.Material 이름 문자열이다. 구조물에는 Neon을 쓰지 않는다(조각만 빛난다).
+
+export type Vector = { X: number, Y: number, Z: number }
+export type Color = { R: number, G: number, B: number }
+export type PartSpec = {
+	Name: string,
+	Kind: string, -- Ground | Path | Barrier | Observatory | Spawn
+	Position: Vector,
+	Size: Vector,
+	Color: Color,
+	Material: string,
+	Transparency: number,
+	CanCollide: boolean,
+	CollisionGroup: string?,
+	Zone: string?, -- Ground·Barrier의 구역
+}
+
+local MapPlan = {}
+
+MapPlan.CollisionGroup = table.freeze({
+	Barrier = "ZoneBarrier", -- 구름숲 입구 장벽
+	Unlocked = "ZoneUnlocked", -- 장벽과 충돌하지 않는 캐릭터 (해금한 플레이어)
+})
+
+local PALETTE = table.freeze({
+	Beach = { R = 45, G = 50, B = 75 },
+	CloudForest = { R = 60, G = 55, B = 95 },
+	Path = { R = 55, G = 60, B = 85 },
+	Observatory = { R = 90, G = 100, B = 140 },
+	Roof = { R = 70, G = 80, B = 120 },
+	Barrier = { R = 150, G = 120, B = 255 },
+	Spawn = { R = 80, G = 90, B = 130 },
+})
+local DEFAULT_GROUND = { R = 50, G = 52, B = 80 }
+
+local function vector(x: number, y: number, z: number): Vector
+	return { X = x, Y = y, Z = z }
+end
+
+local function part(
+	name: string,
+	kind: string,
+	center: Vector,
+	size: Vector,
+	color: Color
+): PartSpec
+	return {
+		Name = name,
+		Kind = kind,
+		Position = vector(center.X, center.Y, center.Z),
+		Size = vector(size.X, size.Y, size.Z),
+		Color = { R = color.R, G = color.G, B = color.B },
+		Material = "SmoothPlastic",
+		Transparency = 0,
+		CanCollide = true,
+		CollisionGroup = nil,
+		Zone = nil,
+	}
+end
+
+-- 관측소: 바닥판 + 기둥 4개 + 지붕. 판정 영역(layout.Observatory) 안에 들어간다.
+local function observatory(parts: { PartSpec }, area: any)
+	local c, s = area.Center, area.Size
+	local floorY = c.Y - s.Y / 2
+	table.insert(
+		parts,
+		part(
+			"ObservatoryFloor",
+			"Observatory",
+			vector(c.X, floorY + 0.2, c.Z),
+			vector(s.X, 0.4, s.Z),
+			PALETTE.Observatory
+		)
+	)
+	local pillarHeight = s.Y - 2
+	local inset = 1.5
+	local index = 0
+	for _, dx in { -1, 1 } do
+		for _, dz in { -1, 1 } do
+			index += 1
+			local x = c.X + dx * (s.X / 2 - inset)
+			local z = c.Z + dz * (s.Z / 2 - inset)
+			table.insert(
+				parts,
+				part(
+					`ObservatoryPillar{index}`,
+					"Observatory",
+					vector(x, floorY + 0.4 + pillarHeight / 2, z),
+					vector(1.5, pillarHeight, 1.5),
+					PALETTE.Observatory
+				)
+			)
+		end
+	end
+	table.insert(
+		parts,
+		part(
+			"ObservatoryRoof",
+			"Observatory",
+			vector(c.X, floorY + 0.4 + pillarHeight + 0.5, c.Z),
+			vector(s.X, 1, s.Z),
+			PALETTE.Roof
+		)
+	)
+end
+
+-- WorldLayout으로 만들 파트 명세 목록을 돌려준다. 순서는 결정적이다(구역 이름순).
+function MapPlan.build(layout: any): { PartSpec }
+	local parts: { PartSpec } = {}
+	local zoneNames = {}
+	for name in layout.Zones do
+		table.insert(zoneNames, name)
+	end
+	table.sort(zoneNames)
+
+	for _, zone in zoneNames do
+		local info = layout.Zones[zone]
+		local ground = part(
+			`{zone}Ground`,
+			"Ground",
+			info.Ground.Center,
+			info.Ground.Size,
+			(PALETTE :: any)[zone] or DEFAULT_GROUND
+		)
+		ground.Zone = zone
+		table.insert(parts, ground)
+		if info.Barrier then
+			local barrier = part(
+				`{zone}Barrier`,
+				"Barrier",
+				info.Barrier.Center,
+				info.Barrier.Size,
+				PALETTE.Barrier
+			)
+			barrier.Transparency = 0.5
+			barrier.CollisionGroup = MapPlan.CollisionGroup.Barrier
+			barrier.Zone = zone
+			table.insert(parts, barrier)
+		end
+	end
+
+	for index, step in layout.Path do
+		table.insert(parts, part(`Path{index}`, "Path", step.Center, step.Size, PALETTE.Path))
+	end
+
+	observatory(parts, layout.Observatory)
+
+	table.insert(
+		parts,
+		part("Spawn", "Spawn", layout.Spawn.Center, layout.Spawn.Size, PALETTE.Spawn)
+	)
+	return parts
+end
+
+return table.freeze(MapPlan)
