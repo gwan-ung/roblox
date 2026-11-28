@@ -1,6 +1,6 @@
 {
   "name": "roblox-game",
-  "globIgnorePaths": ["**/.gitkeep"],
+  "globIgnorePaths": ["**/.gitkeep", "**/*.spec.luau"],
   "tree": {
     "$className": "DataModel",
     "ReplicatedStorage": {

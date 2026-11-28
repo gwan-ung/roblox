@@ -1,19 +1,28 @@
-.PHONY: lint test build arch gc ci
+.PHONY: lint typecheck test luau-test build arch gc ci
+
+PYTHON ?= python3
 
 lint:
 	selene src
 	stylua --check src
 
+typecheck:
+	$(PYTHON) scripts/luau/typecheck.py
+
 test:
-	python3 -m unittest discover -s tests -t . -p "test_*.py"
+	$(PYTHON) -m unittest discover -s tests -t . -p "test_*.py"
+
+luau-test:
+	$(PYTHON) scripts/luau/run_tests.py
 
 build:
+	mkdir -p build
 	rojo build -o build/game.rbxl
 
 arch:
-	python3 scripts/arch/check.py
+	$(PYTHON) scripts/arch/check.py
 
 gc:
-	python3 scripts/gc/run_all.py
+	$(PYTHON) scripts/gc/run_all.py
 
-ci: lint test build
+ci: lint typecheck test luau-test build

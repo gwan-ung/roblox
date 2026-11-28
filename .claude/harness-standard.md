@@ -132,7 +132,7 @@ spec이 "무엇을 만들 것인가"라면 계약은 "어떻게 끝났다고 판
 - 확정된 spec/계약만 입력으로 삼는다. spec을 벗어나는 기능·리팩토링·추상화를 임의로 추가하지 않는다.
 - 모호한 분기점을 만나면 추측하지 말고 멈추고 질문한다 (Planner 단계로 복귀).
 - 기존 패턴·컨벤션을 따르고, 한 번에 한 가지만 변경한다. 주석보다 명확한 명명. 죽은 코드·미완성 구현·미사용 변수를 남기지 않는다.
-- 계약의 테스트 케이스는 가능하면 자동 테스트로 함께 작성한다. 이 저장소에는 Luau 단위 테스트 러너가 아직 없으므로(tech-debt-tracker 참고) 자동화할 수 없는 케이스는 Studio 플레이 테스트 절차(입력과 기대 결과)로 적는다.
+- 계약의 테스트 케이스는 가능하면 자동 테스트로 함께 작성한다. 순수 로직은 Lune `*.spec.luau`로 자동 테스트한다(docs/guides/testing.md). Roblox API가 필요해 자동화할 수 없는 케이스는 Studio 플레이 테스트 절차(입력과 기대 결과)로 적는다.
 - 완료 시 Evaluator 핸드오프: 무엇을 구현했는지 한 단락 + 의도적으로 뺀 것 + 알려진 한계 + 변경 파일 목록.
 
 ## 8. /evaluate — 회의적 격리 검증 (하네스의 핵심)
@@ -156,6 +156,7 @@ spec이 "무엇을 만들 것인가"라면 계약은 "어떻게 끝났다고 판
 1) Stage 1 Spec Compliance: 완료 조건과 테스트 케이스를 직접 실행해 대조.
    - 이 저장소의 자동 검증을 모두 실행한다:
      python3 -m unittest discover -s tests -t . -p "test_*.py"
+     python3 scripts/luau/typecheck.py / python3 scripts/luau/run_tests.py
      selene src / stylua --check src / rojo build -o build/game.rbxl
    - Studio에서만 확인 가능한 케이스는 실행하지 못했음을 명시하고,
      사용자가 수행할 플레이 테스트 절차(입력 → 기대 결과)로 넘긴다. 통과로 처리하지 않는다.

@@ -3,8 +3,10 @@
 ## 필요한 것
 
 - Roblox Studio와 Rojo Studio 플러그인 (플러그인 버전은 `rokit.toml`의 rojo 버전과 맞춘다)
-- Rokit — rojo, selene, stylua를 `rokit.toml`의 버전으로 설치한다
-- Python 3.10 이상 — 경계 테스트와 GC 스크립트용 (추가 패키지 없음)
+- Rokit — rojo, selene, stylua, luau-lsp, lune을 `rokit.toml`의 버전으로 설치한다
+- Python 3.10 이상 — 경계 테스트, GC, 타입 검사·테스트 러너 스크립트용 (추가 패키지 없음)
+- Windows: `python3`가 없거나 Microsoft Store로 연결되면 문서의 `python3`를 `python`으로 바꿔 실행한다.
+  `make`가 없으면 `Makefile`의 각 명령을 차례로 실행한다.
 
 ## 처음 한 번
 
@@ -22,8 +24,12 @@ rokit install
 ```sh
 selene src
 stylua --check src
+python3 scripts/luau/typecheck.py
 python3 -m unittest discover -s tests -t . -p "test_*.py"
+python3 scripts/luau/run_tests.py
 ```
+
+타입 검사는 처음 실행할 때 Roblox 타입 정의 파일을 받아 `build/types`에 캐시한다 (네트워크 필요).
 
 ## 빌드
 

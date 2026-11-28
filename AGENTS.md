@@ -9,8 +9,10 @@
 | 언어 | Luau (`--!strict`) |
 | 동기화/빌드 | Rojo 7.7.1 (`default.project.json`) |
 | 린트/포맷 | selene 0.32.0, StyLua 2.6.0 |
+| 타입 검사 | luau-lsp 1.70.1 (`analyze`) |
+| Luau 로직 테스트 | Lune 0.11.1 (`*.spec.luau`) |
 | 도구 버전 관리 | Rokit (`rokit.toml`) |
-| 하네스 스크립트 | Python 3 표준 라이브러리 (경계 테스트, GC) |
+| 하네스 스크립트 | Python 3 표준 라이브러리 (경계 테스트, GC, 테스트 러너) |
 
 ## 아키텍처 레이어
 
@@ -35,23 +37,26 @@ client/Runtime -> client/Controllers -> client/UI ┘    shared/Util ───�
 ## 명령
 
 ```sh
-rokit install                                              # 도구 설치 (rojo, selene, stylua)
+rokit install                                              # 도구 설치 (rojo, selene, stylua, luau-lsp, lune)
 rojo serve                                                 # Studio와 실시간 동기화
 rojo build -o build/game.rbxl                              # 플레이스 파일 빌드
 selene src                                                 # 린트
 stylua --check src                                         # 포맷 검사 (고치려면 stylua src)
+python3 scripts/luau/typecheck.py                          # Luau 타입 검사 (--!strict)
+python3 scripts/luau/run_tests.py                          # Luau 로직 테스트 (*.spec.luau)
 python3 -m unittest discover -s tests -t . -p "test_*.py"  # 경계 테스트 + 스캐너 테스트
 python3 scripts/arch/check.py                              # 레이어 위반만 빠르게 확인
 python3 scripts/gc/run_all.py                              # 엔트로피 점검 (보고 전용)
 ```
 
-`make lint | test | build | gc | ci`로도 같은 명령을 실행할 수 있다.
+`make lint | typecheck | test | luau-test | build | gc | ci`로도 같은 명령을 실행할 수 있다.
 
 ## 문서 지도
 
 ```
 ARCHITECTURE.md                       최상위 구조 지도
 docs/
+├── product-specs/                    게임 기획 (무엇을 만드는가)
 ├── architecture/LAYERS.md            레이어 규칙과 위반 시 해결법
 ├── golden-principles/                DO/DON'T 표준 패턴
 ├── SECURITY.md                       서버 권한, Remote 검증, 비밀 관리
@@ -66,6 +71,7 @@ docs/
 
 | 작업 | 시작 위치 |
 |------|-----------|
+| 게임 기획 파악 | `docs/product-specs/stardust-collector.md` |
 | 구조 파악 | `ARCHITECTURE.md` |
 | 레이어 위반 해결 | `docs/architecture/LAYERS.md` |
 | 서버 게임 로직 추가 | `src/server/Services` |
