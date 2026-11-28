@@ -26,6 +26,10 @@
 
 - 테스트 파일은 대상 모듈 옆에 `<모듈 이름>.spec.luau`로 둔다. 예: `src/shared/Config/GameConfig.spec.luau`.
   레이어 폴더 안에 있어야 경계 테스트를 통과한다.
+- **예외 — 통합 spec:** 여러 순수 모듈을 실제 Config 값과 함께 검사하는 spec은 이름이 같은 모듈 없이
+  그 모듈들과 Config를 모두 require할 수 있는 상위 레이어에 둔다. 예: `src/server/Services/BalanceRules.spec.luau`
+  (`shared/Config/Balance`와 `shared/Util`의 Economy, Collect를 함께 검사). 통합 spec도 레이어 규칙을 그대로 따른다.
+  허용되지 않은 레이어를 require하면 경계 테스트가 실패한다.
 - spec은 `assert`로 검증하고, 오류 없이 끝나면 통과다. 대상 모듈은 `require("./모듈")` 형태로 불러온다.
 - `default.project.json`의 `globIgnorePaths`가 `*.spec.luau`를 빼므로 게임 빌드에는 들어가지 않는다.
 - 러너(`scripts/luau/run_tests.py`)는 spec마다 `lune run`을 실행한다. 30초를 넘기면 실패,

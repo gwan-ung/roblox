@@ -4,6 +4,8 @@
 
 등급: A 자동 검증 충분 / B 일부 자동 검증 / C 수동 확인만 / - 아직 코드 없음
 
+코드 열은 레이어 폴더에 `.luau` 파일(spec 포함)이 하나라도 있으면 "있음"이다. GC(`scripts/gc/run_all.py`)가 이 기준으로 대조한다.
+
 | 레이어 | 코드 | 경계 검사 | 로직 테스트 | 등급 | 메모 |
 |--------|------|-----------|-------------|------|------|
 | `shared/Types` | 있음 | 적용 | 해당 없음 | A | |
@@ -11,7 +13,7 @@
 | `shared/Util` | 있음 | 적용 | 있음 | B | Economy, Collect는 spec으로 검증. Loader는 Studio에서만 확인 가능 |
 | `shared/Net` | 없음 | 적용 | 없음 | - | |
 | `server/Data` | 없음 | 적용 | 없음 | - | |
-| `server/Services` | 있음 | 적용 | 있음 | C | 아직 Service 모듈은 없다. `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 테스트 |
+| `server/Services` | 있음 | 적용 | 있음 | C | 코드 열의 "있음"은 spec 파일뿐이다. Service 모듈(게임 코드)은 아직 없다. `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 spec (`docs/guides/testing.md`) |
 | `server/Runtime` | 있음 | 적용 | 없음 | C | |
 | `client/UI` | 없음 | 적용 | 없음 | - | |
 | `client/Controllers` | 없음 | 적용 | 없음 | - | |
