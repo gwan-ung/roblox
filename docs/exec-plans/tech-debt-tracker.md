@@ -6,7 +6,6 @@
 |---|----|------|-----------|
 | 4 | Remote 호출 빈도 제한 모듈이 없다 | Remote 스팸에 취약 | 첫 Remote를 추가할 때 함께 구현 |
 | 5 | 배포 파이프라인이 없다 | 출시가 수동 | Open Cloud로 플레이스 게시 워크플로 추가 |
-| 6 | CI 워크플로를 GitHub에서 실행해 보지 못했다 (로컬 Windows에서는 전 단계 통과) | Ubuntu CI 고유의 설정 오류가 첫 푸시에서 드러날 수 있다 | 첫 푸시의 CI 결과 확인 |
 | 7 | 패키지 관리자(Wally)를 쓰지 않는다 | 외부 라이브러리 도입 시 구성 필요 | 필요해질 때 Wally 설정 파일과 Packages 경로 추가 |
 | 8 | 하네스 Python 스크립트 출력 인코딩이 제각각이다. `scripts/arch/check.py`와 `scripts/gc/run_all.py`는 Windows에서 출력을 리디렉션하면 cp949로 쓰다가 크래시하거나 글자가 깨진다 | 에이전트 도구(파이프)에서 위반 보고를 못 읽을 수 있다 | `scripts/luau`처럼 시작할 때 stdout을 UTF-8로 재설정하는 공통 처리를 모든 스크립트에 적용 |
 | 9 | Luau 러너의 "순수 모듈만" HINT가 일반 nil 인덱스 오류에도 붙고, typecheck의 네트워크 실패 메시지에 `FIX:` 줄이 없다 | 원인 안내가 틀리거나 부족할 수 있다 | HINT 조건을 `GetService`, `Parent` 같은 키로 좁히고, 네트워크 실패 시 FIX 안내 추가 |
