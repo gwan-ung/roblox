@@ -1,29 +1,30 @@
-# Eval — Sprint 4: 회색 상자 맵과 조각 스폰 — 2026-11-28
+# Eval — Sprint 5: 랜턴 그물, 상태 동기화, HUD와 상점 — 2026-11-28
 
-체크리스트 원본은 [plan.md](plan.md)의 완료 조건, W1~W8, P1~P9, Studio M1~M7, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
+체크리스트 원본은 [plan.md](plan.md)의 완료 조건, V1~V9, Studio U1~U9, 하드 임계값이다. 평가는 매번 독립 컨텍스트 Evaluator가 했다.
 
 | 회차 | 판정 | 결함 | 처리 |
 |------|------|------|------|
-| 1 | PASS | blocker 0, major 3, minor 7 | major 3건: 장벽 검사가 약함, Baseplate 템플릿으로 우회 가능, ShardDebug가 동작하지 않음. 9건 모두 수정 |
-| 2 | PASS | blocker 0, major 1, minor 3 | major는 1차 수정 때 sign-off 없이 넣은 "Baseplate·SpawnLocation 삭제" 동작이었다. 사용자가 "경고만, 지우지 않음"을 골랐고 그대로 되돌렸다 |
-| 3 (수정분만) | PASS | blocker 0, major 0, minor 2 | 이번 회차의 minor 2건은 tech-debt 14번에 기록했다 |
+| 1 | PASS | blocker 0, major 2, minor 7 | major는 모바일 Shop 버튼과 점프 버튼 겹침, 스트리밍에서 장벽 프롬프트 재등장. 9건 모두 수정 |
+| 2 | PASS | blocker 0, major 0, minor 7 | 이전 결함 8건이 고쳐짐. #7은 계약 문구 정정(위임 결정)으로 정리했다. 새 minor 7건은 tech-debt 15번(Sprint 6) |
 
-Evaluator가 확인한 것:
-- 맵 동선과 장벽 우회 불가: 점프 거리와 높이를 직접 계산했다.
-- 조각 스폰: 2만 틱 시뮬레이션에서 상한 위반 0회, 장부와 파트 불일치 0회였다.
-- 폴더 삭제 복구, 루프 오류 격리, 디버그 비우기가 동작한다.
-- MapService에 파괴적 동작이 없다.
-- 2차 평가의 뮤테이션 56개 중 54개를 spec이 잡았다. 살아남은 2개는 등가다.
+Evaluator가 확인한 것 (통합 시뮬레이션 25개 항목 PASS):
+- 서버 권한 위반 경로가 없다.
+- 다른 플레이어 데이터를 보내지 않는다.
+- 로드 직후 정확히 1회 보내고, 퇴장 뒤에는 보내지 않는다.
+- 같은 프레임의 변경은 1회로 묶는다.
+- yield하는 구독자가 있어도 판정→저장→수거의 원자성이 유지된다.
+- RequestSync는 초당 2회로 제한된다.
+- HudModel 뮤테이션 45개 중 40개를 잡았다.
 
-남은 minor (tech-debt 14번):
-- `Terrain:CountCells` 실패를 기록하지 않는다(MapService).
-- `ShardDebug` count가 NaN이면 경고하지 않는다.
-- W5의 X 범위 기준은 여유가 0이어도 통과한다. 지금 값은 양쪽 12 studs 여유가 있다.
-- 서버 스크립트가 조각 파트를 다른 곳으로 옮기면 옛 파트가 남는다.
+남은 minor (tech-debt 15번):
+1. 대형 터치 화면에서 Shop 버튼이 점프 버튼과 10 px 겹친다.
+2. 터치와 키보드를 함께 쓰는 기기에서는 배치가 한 번만 정해진다.
+3. "Stardust" 문구가 UiText와 HudModel에 중복되어 있다. 서버가 PromptText 형식을 따로 조립한다. "×" 리터럴이 흩어져 있다.
+4. 해금할 수 있을 때 프롬프트에 "unlock"이 다시 두 번 나온다.
+5. HudModel spec 공백: NotLoaded 문구, "Ready" 힌트, inf 별가루.
+6. 화면이 쓰지 않는 모델 필드가 있다.
+7. 서버와 클라이언트 사이에 상수가 중복되어 있다: "LanternNet", "World", 등불 크기와 밝기.
 
 실행하지 못한 항목:
-- GitHub Actions (push 후 확인)
-- Studio 절차 M1~M7 (`docs/guides/setup.md`)
-- Sprint 3 R1 재확인
-- 기본 템플릿 플레이스에서 `[MapService]` 경고가 나오는지(물체는 그대로 남아야 한다)
-- Terrain 경고
+- GitHub Actions (push 뒤 확인)
+- Studio U1~U9 (`docs/guides/setup.md`). 태블릿 에뮬레이션과 StreamingEnabled 켬·끔을 포함한다.

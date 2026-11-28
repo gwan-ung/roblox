@@ -28,6 +28,21 @@ local ProfileService = {}
 local keeper: ProfileKeeper.Keeper
 local owners: { [Player]: string } = {} -- 로드에 성공한 플레이어 → 키
 local opening: { [Player]: boolean } = {}
+local listeners: { (Player, ProfileSchema.Data) -> () } = {}
+
+-- 로드가 끝났을 때와 setData가 성공했을 때 구독자를 부른다 (Sprint 5 D-S5-3).
+-- task.defer로 부르므로 구독자가 양보해도 setData는 양보하지 않는다. ActionService의 판정→저장→수거 사이에
+-- 다른 요청이 끼어들 수 없다는 불변식이 구독자 구현에 기대지 않는다. 구독자 오류는 격리한다.
+local function notifyChanged(player: Player, data: ProfileSchema.Data)
+	for _, listener in listeners do
+		task.defer(function()
+			local ok, err = pcall(listener :: any, player, data)
+			if not ok then
+				warn(`[ProfileService] change listener failed userId={player.UserId}: {err}`)
+			end
+		end)
+	end
+end
 
 local function deepFreeze<T>(value: T): T
 	if type(value) == "table" and not table.isfrozen(value :: any) then
@@ -79,6 +94,7 @@ local function onPlayerAdded(player: Player)
 		return
 	end
 	owners[player] = key
+	notifyChanged(player, session.Data)
 end
 
 local function onPlayerRemoving(player: Player)
@@ -138,8 +154,14 @@ function ProfileService.setData(player: Player, data: ProfileSchema.Data): (bool
 	if ok then
 		local stored = ProfileKeeper.get(keeper, key)
 		deepFreeze(stored)
+		notifyChanged(player, stored)
 	end
 	return ok, reason
+end
+
+-- 데이터 변경 구독. 로드 직후와 setData 성공 뒤(같은 프레임 끝, task.defer) (player, 동결된 데이터)로 불린다.
+function ProfileService.onChanged(listener: (Player, ProfileSchema.Data) -> ())
+	table.insert(listeners, listener)
 end
 
 -- Studio 전용 확인 경로: 명령창의 require는 게임 스크립트와 다른 모듈 사본을 받으므로,

@@ -1,0 +1,141 @@
+--!strict
+
+-- HUD 화면: 왼쪽 위 별가루·가방 패널, 가운데 위 알림, 오른쪽 아래 상점 버튼 (spec D15, In Scope 10).
+-- 상태나 통신은 갖지 않는다. HudController가 HudModel 결과를 넘겨 update한다.
+
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local HudModel = require(script.Parent.HudModel)
+local Theme = require(script.Parent.Theme)
+
+export type View = {
+	Gui: ScreenGui,
+	Stardust: TextLabel,
+	Bag: TextLabel,
+	BagNotice: TextLabel,
+	Notice: TextLabel,
+	ShopButton: TextButton,
+	noticeToken: number,
+}
+
+local HudView = {}
+
+function HudView.new(parent: Instance): View
+	local gui = Instance.new("ScreenGui")
+	gui.Name = "Hud"
+	gui.ResetOnSpawn = false
+	gui.IgnoreGuiInset = false
+	gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+
+	local stats = Theme.panel("Stats")
+	stats.AnchorPoint = Vector2.new(0, 0)
+	stats.Position = UDim2.fromOffset(16, 16)
+	stats.Size = UDim2.fromOffset(240, 92)
+	Theme.padding(stats, 12)
+	stats.Parent = gui
+
+	local stardust = Theme.label("Stardust", "0", 26, Theme.ACCENT)
+	stardust.Size = UDim2.new(1, 0, 0, 30)
+	stardust.Parent = stats
+	local stardustCaption =
+		Theme.label("StardustCaption", HudModel.Text.Stardust, 14, Theme.TEXT_DIM)
+	stardustCaption.Position = UDim2.fromOffset(0, 30)
+	stardustCaption.Size = UDim2.new(1, 0, 0, 16)
+	stardustCaption.Font = Theme.FONT_BODY
+	stardustCaption.Parent = stats
+
+	local bag = Theme.label("Bag", `{HudModel.Text.Bag} 0/20`, 18)
+	bag.Position = UDim2.fromOffset(0, 50)
+	bag.Size = UDim2.new(1, 0, 0, 20)
+	bag.Parent = stats
+
+	local bagNotice = Theme.label("BagNotice", HudModel.Text.BagFull, 14, Theme.WARN)
+	bagNotice.AnchorPoint = Vector2.new(0, 0)
+	bagNotice.Position = UDim2.fromOffset(16, 112)
+	bagNotice.Size = UDim2.fromOffset(320, 18)
+	bagNotice.Visible = false
+	bagNotice.TextStrokeTransparency = 0.4
+	bagNotice.Parent = gui
+
+	local notice = Theme.label("Notice", "", 22)
+	notice.AnchorPoint = Vector2.new(0.5, 0)
+	notice.Position = UDim2.new(0.5, 0, 0, 24)
+	notice.Size = UDim2.fromOffset(420, 32)
+	notice.TextXAlignment = Enum.TextXAlignment.Center
+	notice.TextStrokeTransparency = 0.4
+	notice.TextTransparency = 1
+	notice.Parent = gui
+
+	local shopButton = Theme.button("ShopButton", HudModel.Text.Shop)
+	shopButton.AnchorPoint = Vector2.new(1, 1)
+	-- 터치 기기에서는 Roblox 기본 점프 버튼(오른쪽 아래, 큰 화면에서 최대 약 120 px)과 겹치지 않게 위로 올린다
+	local touchOnly = UserInputService.TouchEnabled and not UserInputService.KeyboardEnabled
+	shopButton.Position = if touchOnly
+		then UDim2.new(1, -16, 1, -200)
+		else UDim2.new(1, -16, 1, -16)
+	shopButton.Size = UDim2.fromOffset(120, 56)
+	shopButton.Parent = gui
+
+	gui.Parent = parent
+	return {
+		Gui = gui,
+		Stardust = stardust,
+		Bag = bag,
+		BagNotice = bagNotice,
+		Notice = notice,
+		ShopButton = shopButton,
+		noticeToken = 0,
+	}
+end
+
+function HudView.update(view: View, model: HudModel.Model)
+	view.Stardust.Text = model.StardustText
+	view.Bag.Text = `{HudModel.Text.Bag} {model.BagText}`
+	view.Bag.TextColor3 = if model.BagFull then Theme.WARN else Theme.TEXT
+	view.BagNotice.Visible = model.BagFull
+end
+
+local KIND_COLORS = {
+	gain = Theme.GAIN,
+	info = Theme.TEXT,
+	warn = Theme.WARN,
+	error = Theme.ERROR,
+}
+
+-- 가운데 위 알림. 1.6초 보인 뒤 사라진다. 새 알림이 오면 앞의 것을 덮는다.
+function HudView.notify(view: View, notice: HudModel.Notice)
+	view.noticeToken += 1
+	local token = view.noticeToken
+	view.Notice.Text = notice.Text
+	view.Notice.TextColor3 = KIND_COLORS[notice.Kind] or Theme.TEXT
+	view.Notice.TextTransparency = 0
+	task.delay(1.6, function()
+		if view.noticeToken == token then
+			TweenService:Create(view.Notice, TweenInfo.new(0.4), { TextTransparency = 1 }):Play()
+		end
+	end)
+end
+
+-- 획득 피드백: 가방 숫자를 짧게 튀기고, "+N"이 가방 옆에서 위로 떠올랐다 사라진다.
+function HudView.popGain(view: View, text: string)
+	local bag = view.Bag
+	bag.TextSize = 24
+	TweenService:Create(bag, TweenInfo.new(0.25, Enum.EasingStyle.Back), { TextSize = 18 }):Play()
+
+	local float = Theme.label("Gain", text, 22, Theme.GAIN)
+	float.Position = UDim2.fromOffset(180, 60)
+	float.Size = UDim2.fromOffset(80, 24)
+	float.Parent = view.Gui
+	local rise = TweenService:Create(
+		float,
+		TweenInfo.new(0.8, Enum.EasingStyle.Quad, Enum.EasingDirection.Out),
+		{ Position = UDim2.fromOffset(180, 20), TextTransparency = 1 }
+	)
+	rise.Completed:Connect(function()
+		float:Destroy()
+	end)
+	rise:Play()
+end
+
+return HudView

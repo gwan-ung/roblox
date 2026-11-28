@@ -8,6 +8,11 @@
 --   Convert()            관측소에서 가방 환전. 인자 없음
 --   BuyUpgrade(axis)     axis: string (업그레이드 축 이름)
 --   UnlockZone(zone)     zone: string (구역 이름)
+--   RequestSync()        클라이언트 준비 완료. 서버가 현재 스냅샷을 StateChanged로 다시 보낸다. 인자 없음
+--
+-- 서버 -> 클라이언트 (FireClient로 그 플레이어에게만):
+--   StateChanged(snapshot)             { Stardust, Upgrades, UnlockedZones, Bag } 표시용 스냅샷
+--   ActionResult(remote, code, gained) 행동 결과 코드. gained는 얻은 조각 수(Swing) 또는 별가루(Convert)
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -21,6 +26,9 @@ Remotes.Names = table.freeze({
 	Convert = "Convert",
 	BuyUpgrade = "BuyUpgrade",
 	UnlockZone = "UnlockZone",
+	RequestSync = "RequestSync",
+	StateChanged = "StateChanged",
+	ActionResult = "ActionResult",
 })
 
 local function folder(): Instance

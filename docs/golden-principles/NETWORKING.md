@@ -27,7 +27,15 @@ end)
 
 - Remote는 `src/shared/Net`에만 정의한다. 이름과 페이로드 타입을 한곳에서 관리한다.
 - Remote 처리(`OnServerEvent`, `OnServerInvoke`)는 `server/Services`에 둔다.
-- 서버 -> 클라이언트 알림은 RemoteEvent로 보낸다.
+- 서버 -> 클라이언트 알림은 RemoteEvent로 보낸다. 그 플레이어에게만 `FireClient`로 보내고 `FireAllClients`로 남의 데이터를 보내지 않는다.
+  클라이언트는 받은 값을 표시에만 쓴다 (`src/server/Services/SyncService.luau`, `src/client/Controllers/HudController.luau`).
+
+```lua
+-- Good: 서버가 정한 값을 그 플레이어에게만 보낸다
+Remotes.event(Remotes.Names.StateChanged):FireClient(player, snapshot(data))
+-- Good: 클라이언트는 받은 스냅샷으로 화면만 그린다. 구매 가능 여부는 서버가 다시 판정한다
+Remotes.event(Remotes.Names.StateChanged).OnClientEvent:Connect(render)
+```
 
 ## DON'T
 

@@ -82,6 +82,33 @@ local function originOf(player: Player): PlayerActions.Position?
 	return { X = position.X, Y = position.Y, Z = position.Z }
 end
 
+-- 저장이 거부됐을 때 클라이언트에 보내는 결과 코드
+local SAVE_REJECTED = "SaveRejected"
+
+-- 클릭마다 나올 수 있는 결과는 플레이어마다 이 간격(초)에 한 번만 보낸다
+local THROTTLED_REPORT_SECONDS = 2
+local THROTTLED_CODES = { [Code.NotLoaded] = true, [Code.NoCharacter] = true }
+local lastReportAt: { [Player]: { [string]: number } } = {}
+
+-- 행동 결과를 그 플레이어에게만 알린다 (Sprint 5 D-S5-2). 쿨다운은 클릭마다 나와 트래픽만 늘어 보내지 않는다.
+-- 로드 전·캐릭터 없음도 쿨다운 판정보다 앞이라 클릭마다 나오므로 간격을 둔다.
+local function report(player: Player, remote: string, code: string, gained: number?)
+	if code == Code.Cooldown or player.Parent == nil then
+		return
+	end
+	if THROTTLED_CODES[code] then
+		local byCode = lastReportAt[player] or {}
+		lastReportAt[player] = byCode
+		local last = byCode[code]
+		local time = os.clock()
+		if last ~= nil and time - last < THROTTLED_REPORT_SECONDS then
+			return
+		end
+		byCode[code] = time
+	end
+	Remotes.event(Names.ActionResult):FireClient(player, remote, code, gained)
+end
+
 -- 결과를 반영한다. 저장 성공 → 조각 수거. 반영했으면 true.
 local function apply(
 	player: Player,
@@ -97,17 +124,25 @@ local function apply(
 		)
 	end
 	if outcome.Data == nil then
+		report(player, remote, outcome.Code, nil)
 		return outcome.Code == Code.Ok
 	end
+	local previous = ProfileService.getData(player)
 	local saved, reason = ProfileService.setData(player, outcome.Data)
 	if not saved then
 		warn(`[ActionService] {remote} save rejected userId={player.UserId}: {reason}`)
+		report(player, remote, SAVE_REJECTED, nil)
 		return false
 	end
+	local gained: number? = nil
 	if outcome.Claim then
 		ShardLedger.claim(ShardService.ledger(), outcome.Claim)
 		ShardService.syncParts() -- 수거한 조각 파트를 바로 지운다
+		gained = #outcome.Claim
+	elseif remote == Names.Convert and previous then
+		gained = outcome.Data.Stardust - previous.Stardust
 	end
+	report(player, remote, outcome.Code, gained)
 	return true
 end
 
@@ -173,6 +208,7 @@ function ActionService.Start()
 	connect(Names.UnlockZone, onUnlockZone)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		lastSwingAt[player] = nil
+		lastReportAt[player] = nil
 		RateLimit.forget(limiter, player)
 	end)
 end
