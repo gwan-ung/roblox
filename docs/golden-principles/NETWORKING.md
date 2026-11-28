@@ -7,21 +7,21 @@
 ## DO
 
 ```lua
--- Good: 클라이언트는 의도만 보낸다
-Remotes.PurchaseItem:FireServer(itemId)
+-- Good: 클라이언트는 의도만 보낸다 (src/shared/Net/Remotes.luau)
+Remotes.event(Remotes.Names.BuyUpgrade):FireServer("Radius")
 ```
 
 ```lua
--- Good: 서버는 타입, 범위, 소유, 빈도를 모두 확인한다
-Remotes.PurchaseItem.OnServerEvent:Connect(function(player: Player, itemId: unknown)
-	if typeof(itemId) ~= "string" then
+-- Good: 서버는 빈도, 타입, 존재 여부를 모두 확인하고 결과는 서버 값으로 정한다
+-- (src/server/Services/ActionService.luau, PlayerActions.luau)
+Remotes.event(Remotes.Names.BuyUpgrade).OnServerEvent:Connect(function(player: Player, axis: unknown)
+	if not RateLimit.allow(limiter, player, Remotes.Names.BuyUpgrade, os.clock()) then
 		return
 	end
-	local item = Catalog[itemId]
-	if item == nil or not RateLimit.allow(player, "PurchaseItem") then
+	if type(axis) ~= "string" or #axis > 64 then
 		return
 	end
-	-- 가격과 잔액은 서버가 가진 값으로 계산한다
+	-- 가격과 잔액은 서버가 가진 Balance와 저장 데이터로 계산한다 (Economy.buyUpgrade)
 end)
 ```
 

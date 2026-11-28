@@ -65,6 +65,31 @@ print(debug:Invoke("setStardust", player, 123))
 | S5 | 플레이 시작 직후(로드 중) 바로 정지 | 오류 없음. 다시 플레이하면 S2의 값이 그대로다(기본값으로 덮어써지지 않음) |
 | S6 | 로컬 서버(Test > Start, 플레이어 1명)에서 별가루를 바꾸고 플레이어 창을 닫은 뒤 몇 초 안에 Test > Add Player로 다시 접속, 60초 넘게 기다린다 | 다시 접속한 플레이어의 `get`이 바꾼 값이다. 출력 창에 `autosave failed`가 없다 |
 
+## Remote 확인 (Studio)
+
+수집·환전·구매·해금 Remote(`ActionService`)를 확인한다. 판정 로직은 `PlayerActions.spec.luau`가 자동으로 검증한다.
+전제는 DataStore 확인과 같다. 서버 쪽 명령은 명령창 Server 보기, `FireServer`는 Client 보기에서 실행한다.
+Studio에서만 `ServerStorage.ShardDebug`로 플레이어 근처(반경 3 studs)에 장부 조각을 넣을 수 있다. 월드에 파트는 아직 없다(Sprint 4).
+
+```lua
+-- Server 보기
+local player = game.Players:GetPlayers()[1]
+print(game.ServerStorage.ShardDebug:Invoke("spawnNear", player, 5))
+print(game.ServerStorage.ProfileDebug:Invoke("get", player))
+-- Client 보기
+local remotes = game.ReplicatedStorage:WaitForChild("Remotes")
+remotes.Swing:FireServer()
+```
+
+| # | 절차 | 기대 |
+|---|------|------|
+| R1 | 조각 5개를 넣고 `Swing:FireServer()` | `get`의 `Bag.Beach`가 2 |
+| R2 | 클라이언트에서 `for i = 1, 50 do remotes.Swing:FireServer() end` | 출력 창에 `rate limit exceeded`가 1번. 가방은 쿨다운(1초)에 맞춰서만 늘어난다 |
+| R3 | 관측소 밖에서 `Convert:FireServer()` → 관측소(좌표 0, 6, -60)로 이동 뒤 다시 | 처음엔 변화 없음, 두 번째에 별가루 증가, 가방 비움 |
+| R4 | `BuyUpgrade:FireServer("Radius")`, `("Foo")`, `({})` | 첫 번째만 반영(별가루가 충분하면). 나머지는 `rejected` 경고만, 서버 오류 없음 |
+| R5 | 별가루 300 이상에서 `UnlockZone:FireServer("CloudForest")` 두 번 | 처음에 해금, 두 번째는 변화 없음 |
+| R6 | 정지 후 다시 플레이 | R1~R5 결과가 그대로 저장되어 있다 |
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |
