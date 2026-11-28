@@ -15,6 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 
 from scripts.arch import luau_imports as arch  # noqa: E402
+from scripts.utf8_stdio import use_utf8  # noqa: E402
 
 ROOT = arch.REPO_ROOT
 PATH_PREFIXES = ("src/", "docs/", "scripts/", "tests/", ".github/")
@@ -181,4 +182,5 @@ def main() -> int:
 
 
 if __name__ == "__main__":
+    use_utf8()
     sys.exit(main())
