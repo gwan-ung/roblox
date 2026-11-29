@@ -18,13 +18,14 @@ local Balance = require(ReplicatedStorage.Shared.Config.Balance)
 local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local ShardLedger = require(ServerScriptService.Server.Services.ShardLedger)
 local ShardSpawner = require(ServerScriptService.Server.Services.ShardSpawner)
+local ShowerNames = require(ReplicatedStorage.Shared.Config.ShowerNames)
 local WorldLayout = require(ReplicatedStorage.Shared.Config.WorldLayout)
 
 local DEBUG_FUNCTION_NAME = "ShardDebug"
 local FOLDER_NAME = InstanceNames.ShardFolder
 local TICK_SECONDS = 0.5
 local SHARD_SIZE = 1.2
-local METEOR = ShardLedger.Kind.Meteor
+local METEOR = ShowerNames.MeteorKind -- ShardLedger.Kind.Meteor와 같다 (ShowerNames.spec)
 local METEOR_COLOR = Color3.fromRGB(
 	WorldLayout.MeteorShard.Glow.R,
 	WorldLayout.MeteorShard.Glow.G,

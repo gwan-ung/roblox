@@ -1,10 +1,11 @@
 --!strict
 
--- ProfileKeeper 테스트 (Sprint 6): 해제 보류 K1~K4, 실제 시각 기준 대기(N1), 경계(N3), 예외 정리(N6).
+-- ProfileKeeper 테스트 (Sprint 6): 해제 보류 K1~K4, 실제 시각 기준 대기(N1), 경계(N3, ProfileKeeper.closing.spec으로 옮김), 예외 정리(N6).
 -- 협력 스케줄러로 작업을 번갈아 돌린다 (ProfileSessionFake.spec).
 local Fake = require("./ProfileSessionFake.spec")
 local ProfileKeeper = require("./ProfileKeeper")
 local ProfileSession = require("./ProfileSession")
+local ProfileShutdown = require("./ProfileShutdown")
 
 local KEY, ME = Fake.KEY, Fake.ME
 local Reason = ProfileKeeper.Reason
@@ -103,7 +104,7 @@ do
 	local world, sched, keeper = heldSession()
 	local pending = -1
 	sched.at(1030, function()
-		pending = ProfileKeeper.shutdown(keeper, 25)
+		pending = ProfileShutdown.run(ProfileKeeper, keeper, 25)
 	end)
 	sched.run()
 	assert(pending == 0 and keeper.held[KEY] == nil, `K4 pending {pending}`)
@@ -116,7 +117,7 @@ do
 	local pending = -1
 	sched.at(1030, function()
 		world.failures = "always"
-		pending = ProfileKeeper.shutdown(keeper, 25)
+		pending = ProfileShutdown.run(ProfileKeeper, keeper, 25)
 	end)
 	sched.run()
 	assert(pending == 1, `K4b pending {pending}`)
@@ -132,7 +133,7 @@ do
 		ProfileKeeper.saveAll(keeper, function() end)
 	end)
 	sched.at(1070.3, function()
-		pending = ProfileKeeper.shutdown(keeper, 25)
+		pending = ProfileShutdown.run(ProfileKeeper, keeper, 25)
 	end)
 	sched.run()
 	assert(pending == 0, `K4c pending {pending}`)
@@ -184,7 +185,8 @@ do
 	)
 end
 
--- K7 (2차 평가 #8): 마지막 쓰기에서 HELD_ADOPT_SECONDS가 지난 보류는 이어받지 않고 저장소를 읽는다
+-- K7 (2차 평가 #8): 마지막 쓰기에서 HELD_ADOPT_SECONDS가 지난 보류는 먼저 저장해 락을 확인한다.
+-- 락을 잃었으면(그 사이 다른 서버가 썼으면) 보류를 이어받지 않고 저장소 값을 읽는다 (설명 수정: Sprint 11, tech-debt #16)
 do
 	local world, sched, keeper = heldSession()
 	local reopened: any = nil
@@ -226,35 +228,12 @@ do
 	keeper.busy["Player_7"] = true -- 끝나지 않는 작업
 	sched.at(world.clock, function()
 		shutdownStart = world.clock
-		ProfileKeeper.shutdown(keeper, 25)
+		ProfileShutdown.run(ProfileKeeper, keeper, 25)
 		shutdownEnd = world.clock
 	end)
 	sched.run()
 	local closing = shutdownEnd - shutdownStart
 	assert(closing >= 25 and closing < 26, `N1 종료 대기 {closing}초`)
-end
-
--- N3: 종료 시간 초과 때 pending을 보고한다
-do
-	local _, sched, keeper = setup(nil)
-	local pending = -1
-	sched.at(1000, function()
-		keeper.busy["Player_7"] = true
-		pending = ProfileKeeper.shutdown(keeper, 5)
-	end)
-	sched.run()
-	assert(
-		pending == 1 and keeper.busy["Player_7"],
-		"N3 끝나지 않은 작업이 pending에 들어간다"
-	)
-	local _, sched2, keeper2 = setup(nil)
-	local pending2 = -1
-	sched2.at(1000, function()
-		keeper2.inFlight = 2
-		pending2 = ProfileKeeper.shutdown(keeper2, 5)
-	end)
-	sched2.run()
-	assert(pending2 == 2, `N3 시간 초과 pending {pending2}`)
 end
 
 -- N3: 종료 중 로드가 성공하면 바로 해제한다

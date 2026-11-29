@@ -2,7 +2,7 @@
 
 -- 서버와 클라이언트가 함께 쓰는 화면 문구 (영어, spec D13). 구역 표시 이름, ProximityPrompt 문구, Tool 설명.
 -- 서버가 만드는 프롬프트·Tool의 기본 문구와 클라이언트 화면 모델(client/UI/HudModel)이 여기서 같은 문구를 얻는다.
--- 화면 전용 문구는 HudModel에 둔다 (Sprint 5 D-S5-5 정정). "Stardust" 단어와 숫자 포맷은 여기 한곳뿐이다 (Sprint 6 #4).
+-- 화면 전용 문구는 HudModel·ShowerModel·BonusModel에 둔다 (Sprint 5 D-S5-5 정정, Sprint 11 갱신). "Stardust" 단어와 숫자 포맷은 여기 한곳뿐이다 (Sprint 6 #4).
 
 local STARDUST = "Stardust"
 

@@ -1,0 +1,56 @@
+# Roblox 게시 (Sprint 11 D-S11-6, spec L3). 사람이 Actions 화면에서 "Run workflow"를 눌렀을 때만 돈다.
+# CI(ci.yml)와 같은 검사를 통과한 뒤 rojo build 결과를 Open Cloud Place Publishing API로 올린다.
+# 필요한 저장소 Secrets: ROBLOX_API_KEY, ROBLOX_UNIVERSE_ID, ROBLOX_PLACE_ID (docs/guides/setup.md "Roblox 게시").
+# 키는 출력하지 않는다. 게시 뒤 구버전 서버 정리는 Creator Hub에서 한다(setup.md).
+name: Publish
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: publish
+  cancel-in-progress: false
+
+jobs:
+  ci:
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    needs: [ci]
+    # main 브랜치만 게시한다(코드와 게시판이 어긋나지 않게, spec L3). 다른 브랜치에서 실행하면 이 작업은 건너뛴다.
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    env:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      ROBLOX_UNIVERSE_ID: ${{ secrets.ROBLOX_UNIVERSE_ID }}
+      ROBLOX_PLACE_ID: ${{ secrets.ROBLOX_PLACE_ID }}
+    steps:
+      - name: Check secrets
+        run: |
+          missing=""
+          for name in ROBLOX_API_KEY ROBLOX_UNIVERSE_ID ROBLOX_PLACE_ID; do
+            if [ -z "${!name}" ]; then
+              missing="$missing $name"
+            fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Missing repository secrets:$missing (Settings > Secrets and variables > Actions)"
+            exit 1
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: CompeyDev/setup-rokit@1d9390883f7ebce19d48f5b8d006e11d387c92ab # v0.2.1
+      - run: mkdir -p build && rojo build -o build/game.rbxl
+      - name: Publish to Roblox
+        run: |
+          status=$(curl --silent --show-error --output response.json --write-out "%{http_code}" \
+            --request POST \
+            --header "x-api-key: $ROBLOX_API_KEY" \
+            --header "Content-Type: application/octet-stream" \
+            --data-binary @build/game.rbxl \
+            "https://apis.roblox.com/universes/v1/$ROBLOX_UNIVERSE_ID/places/$ROBLOX_PLACE_ID/versions?versionType=Published")
+          echo "HTTP $status"
+          cat response.json
+          echo
+          test "$status" = "200"

@@ -5,6 +5,7 @@
 local Fake = require("./ProfileSessionFake.spec")
 local ProfileKeeper = require("./ProfileKeeper")
 local ProfileSession = require("./ProfileSession")
+local ProfileShutdown = require("./ProfileShutdown")
 
 local KEY, ME, OTHER = Fake.KEY, Fake.ME, Fake.OTHER
 local Reason = ProfileKeeper.Reason
@@ -154,7 +155,7 @@ do
 		openReason = reason
 	end)
 	sched.at(1001, function()
-		pending = ProfileKeeper.shutdown(keeper, 25)
+		pending = ProfileShutdown.run(ProfileKeeper, keeper, 25)
 		finishedAt = world.clock
 	end)
 	sched.at(1002, function()
@@ -175,7 +176,7 @@ do
 		ProfileKeeper.open(keeper, KEY, never)
 	end)
 	sched.at(1010, function()
-		pending = ProfileKeeper.shutdown(keeper, 25)
+		pending = ProfileShutdown.run(ProfileKeeper, keeper, 25)
 	end)
 	sched.run()
 	assert(pending == 0 and world.record.Lock == nil, "종료 시 해제")

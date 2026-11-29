@@ -4,12 +4,13 @@ on:
     branches: [main]
   pull_request:
     branches: [main]
+  workflow_call: # publish.yml이 게시 전에 같은 검사를 다시 돈다 (Sprint 11 D-S11-6)
 
 permissions:
   contents: read
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }} # 게시에서 부를 때는 이름이 Publish라 푸시 CI와 서로 취소하지 않는다
   cancel-in-progress: true
 
 jobs:

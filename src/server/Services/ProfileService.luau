@@ -16,6 +16,7 @@ local PlayerDataStore = require(ServerScriptService.Server.Data.PlayerDataStore)
 local ProfileKeeper = require(ServerScriptService.Server.Data.ProfileKeeper)
 local ProfileSchema = require(ServerScriptService.Server.Data.ProfileSchema)
 local ProfileSession = require(ServerScriptService.Server.Data.ProfileSession)
+local ProfileShutdown = require(ServerScriptService.Server.Data.ProfileShutdown)
 
 local AUTOSAVE_SECONDS = 60
 local CLOSE_TIMEOUT_SECONDS = 25 -- Roblox의 BindToClose 한도(30초)보다 여유를 둔다
@@ -133,7 +134,7 @@ local function autosaveAll()
 end
 
 local function onClose()
-	local pending = ProfileKeeper.shutdown(keeper, CLOSE_TIMEOUT_SECONDS)
+	local pending = ProfileShutdown.run(ProfileKeeper, keeper, CLOSE_TIMEOUT_SECONDS)
 	table.clear(owners)
 	if pending > 0 then
 		warn(`[ProfileService] shutdown save timed out pending={pending}`)

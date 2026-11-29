@@ -70,6 +70,18 @@ local Balance = table.freeze({
 		ValueMultiplier = 3,
 		DiscoveryMultiplier = 100,
 	}),
+
+	-- 이동 검사 (Sprint 11). 서버가 CheckInterval초마다 직전 정상 위치와 비교한다.
+	-- 수평 허용 = WalkSpeed × SpeedFactor × 경과 초 + Slack, 위로 허용 = RiseBase + WalkSpeed × 경과 초, 아래로는 제한 없음.
+	-- 위반 요약은 플레이어마다 LogInterval초에 한 번까지 남긴다.
+	Movement = table.freeze({
+		CheckInterval = 0.5,
+		WalkSpeed = 16, -- Roblox 기본 걷기 속도. 속도를 올리는 아이템이 생기면 함께 바꾼다
+		SpeedFactor = 1.5,
+		Slack = 6,
+		RiseBase = 10,
+		LogInterval = 10,
+	}),
 })
 
 return Balance

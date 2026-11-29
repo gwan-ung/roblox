@@ -76,6 +76,10 @@ function SyncService.Start()
 		scheduled[player] = nil
 		RateLimit.forget(limiter, player)
 	end)
+	-- 서버 → 클라이언트 전용 Remote에 클라이언트가 보낸 것은 받아서 버린다(처리하지 않고, 쌓이지도 않게) (Sprint 11, #17)
+	for _, name in Remotes.ClientBound do
+		Remotes.event(name).OnServerEvent:Connect(function() end)
+	end
 end
 
 return SyncService

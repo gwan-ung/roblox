@@ -33,6 +33,9 @@ export type Spawner = {
 
 local ShardSpawner = {}
 
+-- 유성 조각 종류 이름. shared/Config/ShowerNames.MeteorKind와 같아야 한다(ShowerNames.spec이 확인, Sprint 11).
+ShardSpawner.METEOR_KIND = "Meteor"
+
 function ShardSpawner.new(
 	rules: Rules,
 	areas: { [string]: { Center: Vector, Size: Vector } }
@@ -182,7 +185,7 @@ function ShardSpawner.planMeteors(
 		return spawner.meteorPending[zone],
 			rules.MaxPerZone - (meteorCounts[zone] or 0),
 			rules.RespawnSeconds
-	end, fillNow, now, random, "Meteor")
+	end, fillNow, now, random, ShardSpawner.METEOR_KIND)
 	spawner.meteorActive = true
 	return created
 end

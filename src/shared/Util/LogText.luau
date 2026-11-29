@@ -25,6 +25,9 @@ local function isHidden(code: number): boolean
 		or code == 0x2029
 		or (code >= 0x202A and code <= 0x202E)
 		or (code >= 0x2066 and code <= 0x2069)
+		or code == 0x061C -- 아랍 문자 표시(방향 제어)
+		or (code >= 0x200B and code <= 0x200F) -- 폭 없는 공백·결합자, LRM·RLM (Sprint 11, tech-debt #16)
+		or code == 0xFEFF -- BOM·폭 없는 줄바꿈 금지 공백
 end
 
 local function escapeChar(char: string): string

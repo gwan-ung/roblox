@@ -16,6 +16,7 @@ local BonusNames = require(ReplicatedStorage.Shared.Config.BonusNames)
 local BonusRules = require(ServerScriptService.Server.Services.BonusRules)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
+local MovementService = require(ServerScriptService.Server.Services.MovementService)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local ShardService = require(ServerScriptService.Server.Services.ShardService)
@@ -76,6 +77,7 @@ local function finish(player: Player, why: string)
 		local humanoid = character and character:FindFirstChildOfClass("Humanoid")
 		if character and humanoid and humanoid.Health > 0 then
 			character:PivotTo(CFrame.new(session.ReturnTo))
+			MovementService.reset(player, session.ReturnTo) -- 게임이 옮겼다: 이동 검사 예외 (Sprint 11 L7)
 		end
 	end
 	sendState(player, BonusNames.Phase.Ended, session)
@@ -141,6 +143,7 @@ local function enter(player: Player, zone: string, portal: BasePart)
 	end
 	local arrival = WorldLayout.BonusIsland.Arrival;
 	(player.Character :: Model):PivotTo(CFrame.new(arrival.X, arrival.Y, arrival.Z))
+	MovementService.reset(player, Vector3.new(arrival.X, arrival.Y, arrival.Z)) -- 게임이 옮겼다 (Sprint 11 L7)
 	sendState(player, BonusNames.Phase.Active, session, reward)
 end
 

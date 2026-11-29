@@ -3,6 +3,8 @@
 -- 유성우 화면 모델 (.claude/harness/plan.md Sprint 7 D-S7-5). 순수 모듈이다: require를 하지 않고 Roblox API를 쓰지 않는다.
 -- 서버가 보낸 상태(phase)와 그 상태가 끝날 때까지 남은 초 → 타이머 문구, 상태가 바뀔 때의 알림.
 -- 대기 상태의 남은 초는 예고가 시작될 때까지다. 타이머는 유성우 시작까지 세므로 예고 시간(rules.Warning)을 더한다.
+-- 유성우 화면 문구는 여기 한곳에 둔다(UiText 주석의 화면 전용 문구 규칙). Phase 값은 shared/Config/ShowerNames와 같다
+-- (ShowerModel.spec이 확인, Sprint 11 tech-debt #17).
 
 export type Rules = { Warning: number }
 export type Notice = { Text: string, Kind: string } -- HudModel.Notice와 같은 모양
@@ -12,11 +14,12 @@ local ShowerModel = {}
 ShowerModel.Phase = table.freeze({ Idle = "Idle", Warning = "Warning", Shower = "Shower" })
 
 local Phase = ShowerModel.Phase
+local SHOWER_TEXT = "Meteor shower!"
 
 ShowerModel.Text = table.freeze({
 	Next = "Next meteor shower",
-	Shower = "Meteor shower!",
-	Started = "Meteor shower!",
+	Shower = SHOWER_TEXT, -- 유성우 중 타이머
+	Started = SHOWER_TEXT, -- 유성우 시작 알림 (같은 문구를 한 번만 정의한다)
 	Ended = "The meteor shower has ended",
 })
 

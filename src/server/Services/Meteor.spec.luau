@@ -210,7 +210,17 @@ do
 	local meteorLoaded = ProfileSchema.validate(Balance, withMeteor) :: any
 	assert(meteorLoaded and meteorLoaded.Bag.CloudForestMeteor == 3, "TC7 유성 키 저장")
 	for _, badBag in
-		{ { BeachMeteor = -1 }, { NebulaMeteor = 1 }, { BeachMeteor = 1.5 } } :: { any }
+		{
+			{ BeachMeteor = -1 },
+			{ NebulaMeteor = 1 },
+			{ BeachMeteor = 1.5 },
+			-- Sprint 11 (tech-debt #17): 접미사만, 접미사 반복, 대소문자·앞 글자가 다른 우회 키
+			{ Meteor = 1 },
+			{ BeachMeteorMeteor = 1 },
+			{ beachmeteor = 1 },
+			{ eachmeteor = 1 },
+			{ BeachMeteor_ = 1 },
+		} :: { any }
 	do
 		local bad = table.clone(old) :: any
 		bad.Bag = badBag

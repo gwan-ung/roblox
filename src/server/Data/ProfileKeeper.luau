@@ -3,7 +3,7 @@
 -- 서버 하나가 가진 플레이어 데이터 세션을 키(UserId) 단위로 관리한다. 순수 모듈이다: require를 하지 않는다.
 -- 같은 키의 로드·해제가 겹치지 않게 한다: 빠른 재접속도 이전 세션의 마지막 저장이 끝난 뒤에 로드한다.
 -- 해제가 저장소 오류로 끝난 세션은 버리지 않고 보류해 두었다가 다시 해제하거나 재접속에 이어준다 (Sprint 6 D-S6-1).
--- ProfileSession 모듈과 deps는 인자로 받는다.
+-- ProfileSession 모듈과 deps는 인자로 받는다. 서버 종료 처리는 ProfileShutdown에 있다(300줄 한도, Sprint 11).
 
 export type Deps = {
 	update: (key: string, transform: (record: any) -> any) -> (boolean, any),
@@ -131,6 +131,11 @@ local function isKeyBlocked(keeper: Keeper, key: string): boolean
 	return last ~= nil and keeper.deps.now() - last < keeper.api.MIN_WRITE_INTERVAL
 end
 
+-- 서버가 닫히는 중에 난 실패는 저장소 오류가 아니라 종료 때문이다: 경고·킥 대신 Closing으로 보고한다
+local function closingOr(keeper: Keeper, reason: string?): string?
+	return if keeper.closing then Reason.Closing else reason
+end
+
 -- 로드. isGone()이 참이면(퇴장) 기다림을 멈춘다. 성공하면 (세션), 실패하면 (nil, 사유, 상세). 실제 시각으로 잰다.
 function ProfileKeeper.open(
 	keeper: Keeper,
@@ -165,7 +170,7 @@ function ProfileKeeper.open(
 			return keeper.api.save(keeper.sessionDeps, session)
 		end)
 		if not ok and session.Status == keeper.api.Status.Active then
-			return nil, reason, detail
+			return nil, closingOr(keeper, reason), detail -- 종료 중 실패는 종료 사유 (Sprint 11, tech-debt #16)
 		end
 	end
 	keeper.held[key] = nil
@@ -175,7 +180,7 @@ function ProfileKeeper.open(
 			return keeper.api.load(keeper.sessionDeps, key)
 		end)
 		if session.Status ~= keeper.api.Status.Active then
-			return nil, reason, detail
+			return nil, reason, detail -- 종료 중 로드는 ProfileSession이 Cancelled로 알린다
 		end
 	end
 	keeper.sessions[key] = session
@@ -208,7 +213,12 @@ function ProfileKeeper.set(keeper: Keeper, key: string, data: any): (boolean, st
 end
 
 -- 보류 세션 하나의 해제를 다시 시도한다. 이미 다른 작업 중이거나 이어받았으면 건너뛰고 nil을 돌려준다.
-local function retryHeld(keeper: Keeper, key: string, session: any): (boolean?, string?, string?)
+-- ProfileShutdown도 쓴다(서버 종료 때 마지막 시도).
+function ProfileKeeper.retryHeld(
+	keeper: Keeper,
+	key: string,
+	session: any
+): (boolean?, string?, string?)
 	if keeper.held[key] ~= session or keeper.busy[key] then
 		return nil, nil, nil
 	end
@@ -236,64 +246,13 @@ function ProfileKeeper.saveAll(keeper: Keeper, onResult: (string, boolean, strin
 		if not keeper.busy[key] then
 			retries += 1
 			keeper.deps.spawn(function()
-				local ok, reason, detail = retryHeld(keeper, key, session)
+				local ok, reason, detail = ProfileKeeper.retryHeld(keeper, key, session)
 				if ok ~= nil then -- 건너뛴 재시도는 보고하지 않는다
 					onResult(key, ok, reason, detail)
 				end
 			end)
 		end
 	end
-end
-
--- 끝나지 않은 일의 수: 세션·보류·진행 중인 키를 한 번씩 센다 (키 없는 자동 저장은 inFlight)
-local function pendingCount(keeper: Keeper): number
-	local keys = {}
-	for _, map in { keeper.sessions, keeper.held, keeper.busy } :: { { [string]: any } } do
-		for key in map do
-			keys[key] = true
-		end
-	end
-	local count = 0
-	for _ in keys do
-		count += 1
-	end
-	return math.max(count, keeper.inFlight)
-end
-
--- 서버 종료: 새 로드를 막고 전원을 해제하며 실제 시각으로 timeout초까지 기다린다. 보류는 마지막으로 한 번 더 시도하고,
--- 실패하면 pending에 센다.
-function ProfileKeeper.shutdown(keeper: Keeper, timeout: number): number
-	keeper.closing = true
-	for key in keeper.sessions do
-		keeper.deps.spawn(function()
-			ProfileKeeper.close(keeper, key)
-		end)
-	end
-	local attempts: { [string]: string } = {} -- 키 → "running" | "done"
-	local function finalAttempts(): boolean
-		local waiting = false
-		for key, session in keeper.held do
-			if attempts[key] == nil and not keeper.busy[key] then
-				attempts[key] = "running"
-				keeper.deps.spawn(function()
-					retryHeld(keeper, key, session)
-					attempts[key] = "done"
-				end)
-			end
-			waiting = waiting or attempts[key] ~= "done"
-		end
-		return waiting
-	end
-	local started = keeper.deps.now()
-	while true do
-		local heldWaiting = finalAttempts()
-		local busy = keeper.inFlight > 0 or next(keeper.sessions) ~= nil or next(keeper.busy) ~= nil
-		if not (busy or heldWaiting) or keeper.deps.now() - started >= timeout then
-			break
-		end
-		keeper.deps.sleep(ProfileKeeper.WAIT_STEP)
-	end
-	return pendingCount(keeper)
 end
 
 return table.freeze(ProfileKeeper)

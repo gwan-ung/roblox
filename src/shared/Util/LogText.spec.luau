@@ -45,6 +45,16 @@ assert(korean == `"{string.rep("가", 32)}"...(40 chars)`, `한글 자르기 {ko
 assert(utf8.len(korean) ~= nil, "자른 결과가 올바른 UTF-8")
 local hidden = LogText.describe("a\u{85}b\u{2028}c\u{202E}d\u{2066}e")
 assert(hidden == '"a\\u{85}b\\u{2028}c\\u{202E}d\\u{2066}e"', `유니코드 제어 {hidden}`)
+-- Sprint 11 (tech-debt #16): 방향 표시·폭 없는 문자도 이스케이프한다
+local invisible = LogText.describe("a\u{61C}b\u{200B}c\u{200D}d\u{200F}e\u{FEFF}f")
+assert(
+	invisible == '"a\\u{61C}b\\u{200B}c\\u{200D}d\\u{200F}e\\u{FEFF}f"',
+	`보이지 않는 문자 {invisible}`
+)
+assert(
+	LogText.describe("\u{200A}") == '"\u{200A}"',
+	"U+200A(머리카락 공백)는 범위 밖이라 그대로"
+)
 assert(
 	LogText.describe("별가루 ✨") == '"별가루 ✨"',
 	"보이는 유니코드는 그대로"

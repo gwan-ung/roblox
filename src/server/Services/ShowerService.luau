@@ -16,9 +16,10 @@ local Balance = require(ReplicatedStorage.Shared.Config.Balance)
 local MeteorSchedule = require(ServerScriptService.Server.Services.MeteorSchedule)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
 local ShardService = require(ServerScriptService.Server.Services.ShardService)
+local ShowerNames = require(ReplicatedStorage.Shared.Config.ShowerNames)
 
 local DEBUG_FUNCTION_NAME = "ShowerDebug"
-local Phase = MeteorSchedule.Phase
+local Phase = ShowerNames.Phase -- 클라이언트에 보내는 값 (MeteorSchedule.Phase와 같다: ShowerNames.spec)
 
 local ShowerService = {}
 

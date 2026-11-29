@@ -87,6 +87,12 @@ expectEqual(Balance.Bonus.Count, 30, "Bonus.Count")
 expectEqual(Balance.Bonus.ValueMultiplier, 3, "Bonus.ValueMultiplier")
 expectEqual(Balance.Bonus.DiscoveryMultiplier, 100, "Bonus.DiscoveryMultiplier")
 assert(Balance.Bonus.Duration < Balance.Bonus.Cooldown, "체류 시간 < 재사용 간격")
+expectEqual(Balance.Movement.CheckInterval, 0.5, "Movement.CheckInterval")
+expectEqual(Balance.Movement.WalkSpeed, 16, "Movement.WalkSpeed")
+expectEqual(Balance.Movement.SpeedFactor, 1.5, "Movement.SpeedFactor")
+expectEqual(Balance.Movement.Slack, 6, "Movement.Slack")
+expectEqual(Balance.Movement.RiseBase, 10, "Movement.RiseBase")
+expectEqual(Balance.Movement.LogInterval, 10, "Movement.LogInterval")
 
 -- 서버 상한은 평소 조각 상한 합과 유성 조각 상한 합을 모두 담는다
 local normal, zoneCount = 0, 0
@@ -110,7 +116,7 @@ local function keysOf(value: any): string
 end
 expectEqual(
 	keysOf(Balance),
-	"Bonus,MaxActiveShards,MinCooldown,Price,RangeTolerance,Shower,StartZone,Upgrades,Zones",
+	"Bonus,MaxActiveShards,MinCooldown,Movement,Price,RangeTolerance,Shower,StartZone,Upgrades,Zones",
 	"최상위 키"
 )
 expectEqual(keysOf(Balance.Price), "Base,Growth", "Price 키")

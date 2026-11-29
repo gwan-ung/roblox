@@ -216,6 +216,35 @@ print(game.ServerStorage.ShardDebug:Invoke("count"))             -- 전체 조�
 
 Lighting에 Atmosphere가 이미 있으면 AmbienceController는 새로 만들지 않고 그 Atmosphere의 값을 게임 중 자기 화면에서만 구역 값으로 바꾼다(플레이스 파일에는 저장되지 않는다). Sky는 코드가 건드리지 않는다.
 
+## 이동 검사 확인 (Studio)
+
+판정 규칙(속도·잠긴 구역·기록 요약)은 `MoveRules.spec.luau`, 좁은 화면 배치는 `HudLayout.spec.luau`가 자동으로 검증한다.
+기준 값은 `Balance.Movement`(0.5초 간격, 걷기 속도 16 × 1.5 + 여유 6 studs, 위로 10 studs + 걷기 속도 × 경과 초, 아래로 제한 없음).
+위반은 마지막 정상 위치로 되돌리고, 서버 출력에 `[MovementService] userId=… violations=…` 요약을 플레이어마다 10초에 한 번 남긴다.
+
+| # | 절차 | 기대 |
+|---|------|------|
+| M-1 | 해변·계단·다리를 평범하게 걷고 점프, 섬 가장자리에서 떨어지기 | 되돌려지지 않는다. 서버 출력에 위반 없음 |
+| M-2 | 보너스 포털 들어가기·귀환 포털, 리셋(리스폰) | 되돌려지지 않는다 |
+| M-3 | 클라이언트 명령으로 50 studs 순간이동 | 0.5초 안에 원래 자리로 돌아온다. 서버 출력에 Speed 요약 |
+| M-4 | 클라이언트에서 WalkSpeed 40으로 걷기 | 되돌려진다. 요약은 10초에 한 번 |
+| M-5 | 구름숲을 해금하지 않은 플레이어(로컬 서버 새 플레이어)를 장벽 너머로 옮기기 | 장벽 앞으로 되돌려진다. Locked 요약. 해금한 플레이어는 지나간다 |
+| M-6 | Studio 네트워크 지연(복제 지연 300ms) 켜고 1분 동안 평범하게 이동 | 되돌림 0번 |
+| M-7 | 창 폭을 줄이거나 휴대폰 에뮬레이션(320·414px)에서 유성우 타이머와 알림 | Stats 패널과 겹치지 않는다 |
+| M-8 | 회귀: 수집·환전·해금·유성우·보너스 포털·아트 맵 | 이전과 같다 |
+
+## Roblox 게시 (GitHub Actions)
+
+게시는 `.github/workflows/publish.yml`로 한다. 푸시마다 게시하지 않고, 사람이 실행했을 때만 CI와 같은 검사를 통과한 빌드를 올린다.
+
+1. Creator Hub → Open Cloud API Keys에서 키를 만든다. 권한은 해당 경험의 **Place Publishing: Write**만 준다. 허용 IP 설정은 키 생성 화면의 안내를 따른다(GitHub Actions의 실행 IP는 고정되지 않으므로, 제한 없이 쓰려면 `0.0.0.0/0`처럼 전체 허용이 필요할 수 있다). 게시는 main 브랜치에서 실행할 때만 된다.
+2. GitHub 저장소 → Settings → Secrets and variables → Actions에 세 값을 넣는다(저장소 파일에는 절대 넣지 않는다):
+   - `ROBLOX_API_KEY`: 1번 키
+   - `ROBLOX_UNIVERSE_ID`: 경험(유니버스) ID
+   - `ROBLOX_PLACE_ID`: 게시할 플레이스 ID
+3. Actions → Publish → Run workflow에서 브랜치를 **main**으로 둔다. 다른 브랜치를 고르면 검사만 돌고 publish 작업은 건너뛰어(회색 skipped) 아무것도 게시되지 않는다. 값이 빠져 있으면 첫 단계가 빠진 이름을 알리고 실패한다. 성공하면 응답의 `versionNumber`가 로그에 남는다.
+4. 게시 직후 Creator Hub에서 "Migrate to Latest Update"(또는 서버 종료)로 구버전 서버를 내린다. 구버전 서버가 새 저장 필드를 지울 수 있다(Sprint 9 주의).
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |

@@ -14,6 +14,7 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtConfig = require(Shared:WaitForChild("Config"):WaitForChild("ArtConfig"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
+local ShowerNames = require(Shared:WaitForChild("Config"):WaitForChild("ShowerNames"))
 local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
 local Ambience = require(script.Parent.Parent.UI.Ambience)
@@ -155,7 +156,7 @@ local function prepareLighting()
 end
 
 local function onShowerState(phase: unknown)
-	local active = ShowerModel.phase(phase) == ShowerModel.Phase.Shower
+	local active = ShowerModel.phase(phase) == ShowerNames.Phase.Shower
 	if streaks then
 		streaks.Enabled = active
 	end

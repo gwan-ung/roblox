@@ -63,3 +63,21 @@ assert(
 -- 예고 없이 바로 유성우(디버그 건너뛰기)여도 시작 알림
 local direct = ShowerModel.notice(rules, Phase.Idle, Phase.Shower)
 assert(direct and direct.Text == "Meteor shower!", "바로 시작")
+
+-- Sprint 11 (tech-debt #17): Phase 값은 서버·클라이언트 약속 값(ShowerNames)과 같다
+do
+	local ShowerNames = require("../../shared/Config/ShowerNames")
+	for key, value in ShowerNames.Phase :: any do
+		assert(
+			(ShowerModel.Phase :: any)[key] == value,
+			`ShowerModel.Phase.{key}는 ShowerNames와 같다`
+		)
+	end
+	for key in ShowerModel.Phase :: any do
+		assert((ShowerNames.Phase :: any)[key] ~= nil, `ShowerNames.Phase에 {key}가 있다`)
+	end
+	assert(
+		ShowerModel.Text.Shower == ShowerModel.Text.Started,
+		"유성우 문구는 한 번만 정의"
+	)
+end

@@ -13,6 +13,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local ArtConfig = require(Shared:WaitForChild("Config"):WaitForChild("ArtConfig"))
 local BonusNames = require(Shared:WaitForChild("Config"):WaitForChild("BonusNames"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
+local ShowerNames = require(Shared:WaitForChild("Config"):WaitForChild("ShowerNames"))
 
 local ShowerModel = require(script.Parent.Parent.UI.ShowerModel)
 
@@ -39,7 +40,7 @@ end
 
 local function onShowerState(phase: unknown)
 	local now = ShowerModel.phase(phase)
-	if showerPhase ~= nil and showerPhase ~= now and now == ShowerModel.Phase.Warning then
+	if showerPhase ~= nil and showerPhase ~= now and now == ShowerNames.Phase.Warning then
 		play("ShowerWarning")
 	end
 	showerPhase = now

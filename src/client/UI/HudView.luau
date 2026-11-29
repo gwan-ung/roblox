@@ -10,6 +10,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
+local HudLayout = require(script.Parent.HudLayout)
 local HudModel = require(script.Parent.HudModel)
 local Theme = require(script.Parent.Theme)
 
@@ -35,8 +36,8 @@ function HudView.new(parent: Instance): View
 
 	local stats = Theme.panel("Stats")
 	stats.AnchorPoint = Vector2.new(0, 0)
-	stats.Position = UDim2.fromOffset(16, 16)
-	stats.Size = UDim2.fromOffset(240, 92)
+	stats.Position = UDim2.fromOffset(HudLayout.STATS.X, HudLayout.STATS.Y) -- 배치 기준은 HudLayout 한곳 (Sprint 11)
+	stats.Size = UDim2.fromOffset(HudLayout.STATS.Width, HudLayout.STATS.Height)
 	Theme.padding(stats, 12)
 	stats.Parent = gui
 
@@ -56,16 +57,16 @@ function HudView.new(parent: Instance): View
 
 	local bagNotice = Theme.label("BagNotice", HudModel.Text.BagFull, 14, Theme.WARN)
 	bagNotice.AnchorPoint = Vector2.new(0, 0)
-	bagNotice.Position = UDim2.fromOffset(16, 112)
-	bagNotice.Size = UDim2.fromOffset(320, 18)
+	bagNotice.Position = UDim2.fromOffset(HudLayout.BAG_NOTICE.X, HudLayout.BAG_NOTICE.Y)
+	bagNotice.Size = UDim2.fromOffset(HudLayout.BAG_NOTICE.Width, HudLayout.BAG_NOTICE.Height)
 	bagNotice.Visible = false
 	bagNotice.TextStrokeTransparency = 0.4
 	bagNotice.Parent = gui
 
 	local timerPanel = Theme.panel("ShowerTimer")
 	timerPanel.AnchorPoint = Vector2.new(0.5, 0)
-	timerPanel.Position = UDim2.new(0.5, 0, 0, 16)
-	timerPanel.Size = UDim2.fromOffset(260, 36)
+	timerPanel.Position = UDim2.new(0.5, 0, 0, HudLayout.TIMER.Y)
+	timerPanel.Size = UDim2.fromOffset(HudLayout.TIMER.Width, HudLayout.TIMER.Height)
 	timerPanel.Visible = false -- 서버에서 첫 ShowerState를 받으면 보인다
 	timerPanel.Parent = gui
 	local timer = Theme.label("Timer", "", 18, Theme.ACCENT)
@@ -75,8 +76,8 @@ function HudView.new(parent: Instance): View
 
 	local notice = Theme.label("Notice", "", 22)
 	notice.AnchorPoint = Vector2.new(0.5, 0)
-	notice.Position = UDim2.new(0.5, 0, 0, 60)
-	notice.Size = UDim2.fromOffset(420, 32)
+	notice.Position = UDim2.new(0.5, 0, 0, HudLayout.NOTICE.Y)
+	notice.Size = UDim2.fromOffset(HudLayout.NOTICE.Width, HudLayout.NOTICE.Height)
 	notice.TextXAlignment = Enum.TextXAlignment.Center
 	notice.TextStrokeTransparency = 0.4
 	notice.TextTransparency = 1
@@ -109,6 +110,21 @@ function HudView.placeShop(view: View, touch: boolean)
 	view.ShopButton.Position = if touch
 		then UDim2.new(1, -16, 1, -HudView.TOUCH_SHOP_BOTTOM)
 		else UDim2.new(1, -16, 1, -16)
+end
+
+-- 화면 폭에 맞춘 타이머·알림·가방 알림 배치 (Sprint 11 D-S11-10, HudLayout). 화면 크기가 바뀔 때마다 HudController가 부른다.
+function HudView.applyLayout(view: View, layout: HudLayout.Layout)
+	local function put(object: GuiObject, box: HudLayout.Box)
+		object.AnchorPoint = Vector2.new(0, 0)
+		object.Position = UDim2.fromOffset(box.X, box.Y)
+		object.Size = UDim2.fromOffset(box.Width, box.Height)
+	end
+	local timerPanel = view.Timer.Parent
+	if timerPanel and timerPanel:IsA("GuiObject") then
+		put(timerPanel, layout.Timer)
+	end
+	put(view.Notice, layout.Notice)
+	put(view.BagNotice, layout.BagNotice)
 end
 
 function HudView.update(view: View, model: HudModel.Model)

@@ -16,9 +16,11 @@ local BonusNames = require(Shared:WaitForChild("Config"):WaitForChild("BonusName
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
+local ShowerNames = require(Shared:WaitForChild("Config"):WaitForChild("ShowerNames"))
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 
 local BonusModel = require(script.Parent.Parent.UI.BonusModel)
+local HudLayout = require(script.Parent.Parent.UI.HudLayout)
 local HudModel = require(script.Parent.Parent.UI.HudModel)
 local HudView = require(script.Parent.Parent.UI.HudView)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
@@ -119,7 +121,7 @@ local function renderTimer()
 	HudView.setTimer(
 		hud,
 		ShowerModel.timerText(Balance.Shower, showerPhase, remaining),
-		showerPhase == ShowerModel.Phase.Shower
+		showerPhase == ShowerNames.Phase.Shower
 	)
 end
 
@@ -161,6 +163,13 @@ end
 function HudController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	hud = HudView.new(playerGui)
+	-- 좁은 화면에서 타이머·알림이 Stats 패널과 겹치지 않게 화면 폭에 맞춰 놓는다 (Sprint 11 D-S11-10)
+	local view = hud
+	local function relayout()
+		HudView.applyLayout(view, HudLayout.place(view.Gui.AbsoluteSize.X))
+	end
+	relayout()
+	view.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(relayout)
 	shop = ShopView.new(hud.Gui, function(axis: string)
 		Remotes.event(Names.BuyUpgrade):FireServer(axis)
 	end)
