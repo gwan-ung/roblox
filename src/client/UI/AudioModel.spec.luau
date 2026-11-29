@@ -98,20 +98,36 @@ assert(AudioModel.soundUrl(0, "rbxasset://x") == "rbxasset://x", "TC7 0 → 기�
 assert(AudioModel.soundUrl(0, nil) == nil, "TC7 0, 기본값 없음")
 assert(AudioModel.soundUrl(12345678901, nil) == "rbxassetid://12345678901", "TC7 큰 번호")
 
--- TC8 회귀: 설정이 모두 0이면 지금과 같다
-assert(not AudioModel.hasMusic(Audio), "TC8 음악 없음")
+-- TC8 회귀: 설정이 모두 0이면 Sprint 15 이전과 같다. 실제 설정은 번호를 골랐으므로(2026-11-29) 같은 칸을 0으로 채운 사본으로 본다
+local zero: any = { Music = {}, Effects = {} }
+for name in Audio.Music :: any do
+	zero.Music[name] = 0
+end
+for name in Audio.Effects :: any do
+	zero.Effects[name] = 0
+end
+assert(not AudioModel.hasMusic(zero), "TC8 음악 없음")
 for name, info in ArtConfig.Sounds :: any do
 	assert(
-		AudioModel.soundUrl((Audio.Effects :: any)[name], info.Id) == info.Id,
+		AudioModel.soundUrl(zero.Effects[name], info.Id) == info.Id,
 		`TC8 {name} 내장 소리 그대로`
 	)
 end
 for _, name in { "Convert", "Upgrade", "Unlock", "BagFull" } do
-	assert((Audio.Effects :: any)[name] ~= nil, `TC8 {name} 설정 있음`)
-	assert(
-		AudioModel.soundUrl((Audio.Effects :: any)[name], nil) == nil,
-		`TC8 {name} 소리 없음`
-	)
+	assert(zero.Effects[name] ~= nil, `TC8 {name} 설정 있음`)
+	assert(AudioModel.soundUrl(zero.Effects[name], nil) == nil, `TC8 {name} 소리 없음`)
+end
+
+-- 실제 설정: 고른 번호는 모두 양의 정수(rbxassetid 주소가 된다)
+assert(AudioModel.hasMusic(Audio), "실제 설정에 음악이 있다")
+for kind, map in { Music = Audio.Music, Effects = Audio.Effects } :: { [string]: any } do
+	for name, value in map do
+		local url = AudioModel.soundUrl(value, nil)
+		assert(
+			value == 0 or (url ~= nil and string.match(url, "^rbxassetid://%d+$")),
+			`{kind}.{name} 번호 {value}`
+		)
+	end
 end
 
 -- 평가 #3: 이름을 실제 곳 이름과 묶는다(오타·이름 변경을 잡는다)
