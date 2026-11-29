@@ -179,7 +179,8 @@ assert(
 	#shops == 2 and shops[1].Y == 400 - 16 - 56 and shops[2].Y == 400 - 240 - 56,
 	"Shop 두 자리"
 )
-assert(shops[1].X == 800 - 16 - 120, "Shop 오른쪽")
+-- Sprint 15 D-S15-4: Shop 왼쪽 ♪(44 + 간격 8)까지 덮는다
+assert(shops[1].X == 800 - 16 - 120 - 8 - 44 and shops[1].Width == 172, "Shop + ♪ 오른쪽")
 assert(#HudLayout.shopBoxes(800, nil) == 0, "높이 nil: Shop 자리 없음")
 for _, bad in { 0, -1, 0 / 0, math.huge, "x" } :: { any } do
 	assert(#HudLayout.shopBoxes(800, bad) == 0, `잘못된 높이 {bad}: Shop 자리 없음`)
@@ -187,12 +188,12 @@ end
 -- 높이를 모르면(nil) 지금까지와 같다
 assert(HudLayout.place(844).Guide.Y == HudLayout.place(844, nil).Guide.Y, "높이 없음")
 
--- 3차 평가 #2: Shop 버튼과 겹치는 후보는 버튼 앞까지 줄여 쓴다 (648x260: Stats 오른쪽 위, 폭 240)
+-- 3차 평가 #2: Shop 버튼과 겹치는 후보는 버튼 앞까지 줄여 쓴다 (700x300: Stats 오른쪽 위, 폭 240. Sprint 15에서 Shop 상자가 ♪까지 넓어져 648x260 → 700x300)
 do
-	local guide = HudLayout.place(648, 260).Guide
+	local guide = HudLayout.place(700, 300).Guide
 	assert(
 		guide.X == 264 and guide.Y == HudLayout.STATS.Y and guide.Width == 240,
-		`648x260: ({guide.X}, {guide.Y}, {guide.Width})`
+		`700x300: ({guide.X}, {guide.Y}, {guide.Width})`
 	)
 end
 -- 3차 평가 #1: 세로 화면에서 높이를 알아도 대체 자리(왼쪽 열)는 줄어들지 않는다
@@ -254,4 +255,13 @@ do
 		local s, c = HudLayout.fitSize(measure, 18, 12, bad)
 		assert(s == 18 and not c, `잘못된 폭 {bad}`)
 	end
+end
+
+-- Sprint 15 평가 #6: Shop + ♪ 상자로 648x260은 Stats 오른쪽 y=60 자리(가방 알림 오른쪽)로 간다
+do
+	local guide = HudLayout.place(648, 260).Guide
+	assert(
+		guide.X == 344 and guide.Y == 60 and guide.Width == 288,
+		`648x260: ({guide.X}, {guide.Y}, {guide.Width})`
+	)
 end

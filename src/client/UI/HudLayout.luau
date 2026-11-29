@@ -19,7 +19,14 @@ HudLayout.NOTICE = table.freeze({ Y = 60, Width = 420, Height = 32 }) -- 넓은 
 HudLayout.GUIDE = table.freeze({ Width = 300, MinWidth = 240, Height = 64 }) -- 첫 접속 안내 (Sprint 13)
 HudLayout.MAX_BOTTOM = 240 -- 휴대폰 가로 화면에서 썸스틱·점프 버튼 위 (Sprint 11 평가 #10)
 -- Shop 버튼(오른쪽 아래 기준). 터치면 점프 버튼 위로 올려 아래 면을 바닥에서 TouchBottom에 둔다 (D-S6-4)
-HudLayout.SHOP = table.freeze({ Width = 120, Height = 56, Margin = 16, TouchBottom = 240 })
+-- Music: Shop 버튼 왼쪽의 ♪ 버튼(Sprint 15 D-S15-4). shopBoxes는 두 버튼을 함께 덮는다.
+HudLayout.SHOP = table.freeze({
+	Width = 120,
+	Height = 56,
+	Margin = 16,
+	TouchBottom = 240,
+	Music = table.freeze({ Width = 44, Gap = 8 }),
+})
 
 -- 화면 크기 → Shop 버튼이 올 수 있는 두 자리(마우스·터치). 높이가 잘못됐으면 빈 목록.
 function HudLayout.shopBoxes(screenWidth: number, screenHeight: unknown): { Box }
@@ -32,14 +39,15 @@ function HudLayout.shopBoxes(screenWidth: number, screenHeight: unknown): { Box 
 		return {}
 	end
 	local shop = HudLayout.SHOP
-	local x = screenWidth - shop.Margin - shop.Width
+	local width = shop.Width + shop.Music.Gap + shop.Music.Width -- ♪ + Shop
+	local x = screenWidth - shop.Margin - width
 	local height = screenHeight :: number
 	return {
-		{ X = x, Y = height - shop.Margin - shop.Height, Width = shop.Width, Height = shop.Height },
+		{ X = x, Y = height - shop.Margin - shop.Height, Width = width, Height = shop.Height },
 		{
 			X = x,
 			Y = height - shop.TouchBottom - shop.Height,
-			Width = shop.Width,
+			Width = width,
 			Height = shop.Height,
 		},
 	}
