@@ -41,6 +41,7 @@ export type Model = {
 	BagCapacity: number,
 	BagText: string,
 	BagFull: boolean,
+	BagNoticeText: string, -- 가방 가득 알림 문구 (큰 가방 안내 포함, Sprint 12)
 	Shop: { ShopRow },
 	Unlock: Unlock,
 }
@@ -60,6 +61,7 @@ local LABELS = table.freeze({
 HudModel.Text = table.freeze({
 	Bag = "Bag",
 	BagFull = "Bag full — return to the Observatory",
+	BigBagHint = "Bigger bag? See the Shop", -- 가방 가득 + 큰 가방 없음 (Sprint 12 R4, 팝업 없이 한 줄)
 	Shop = "Shop",
 	Max = "MAX",
 	Buy = "Buy",
@@ -128,10 +130,12 @@ local function formatEffect(env: Env, axis: string, value: number): string
 	return env.Text.formatNumber(value)
 end
 
-local function shopRow(env: Env, state: Snapshot, axis: string): ShopRow
+-- bagBonus: 큰 가방 칸. Bag Capacity 줄의 효과 값에도 더해 HUD 상한과 같게 보인다 (Sprint 12 평가 #4)
+local function shopRow(env: Env, state: Snapshot, axis: string, bagBonus: number): ShopRow
 	local rule = env.Balance.Upgrades[axis]
 	local level = math.min(state.Upgrades[axis] or 0, rule.MaxLevel)
-	local current = env.Economy.upgradeValue(env.Balance, axis, level) or 0
+	local extra = if axis == "Capacity" then bagBonus else 0
+	local current = (env.Economy.upgradeValue(env.Balance, axis, level) or 0) + extra
 	local isMax = level >= rule.MaxLevel
 	local cost = if isMax then nil else env.Economy.upgradeCost(env.Balance, axis, level)
 	local effect = if isMax
@@ -139,7 +143,7 @@ local function shopRow(env: Env, state: Snapshot, axis: string): ShopRow
 		else `{formatEffect(env, axis, current)} → {formatEffect(
 			env,
 			axis,
-			env.Economy.upgradeValue(env.Balance, axis, level + 1) or current
+			(env.Economy.upgradeValue(env.Balance, axis, level + 1) or current - extra) + extra
 		)}`
 	return {
 		Axis = axis,
@@ -187,19 +191,27 @@ local function unlockModel(env: Env, state: Snapshot): Unlock
 	}
 end
 
-function HudModel.build(env: Env, snapshot: unknown): Model
+-- extras (Sprint 12): BagBonus = 큰 가방 칸(서버 판정과 같은 값), BagHint = 가득 찼을 때 큰 가방 안내를 보일지.
+function HudModel.build(
+	env: Env,
+	snapshot: unknown,
+	extras: { BagBonus: number?, BagHint: boolean? }?
+): Model
 	local state = HudModel.sanitize(env, snapshot)
 	local capacityLevel =
 		math.min(state.Upgrades.Capacity or 0, env.Balance.Upgrades.Capacity.MaxLevel)
 	local capacity = env.Economy.upgradeValue(env.Balance, "Capacity", capacityLevel)
 		or env.Balance.Upgrades.Capacity.Base
+	local bonus = extras and extras.BagBonus
+	local bagBonus = if isCount(bonus) then bonus :: number else 0
+	capacity += bagBonus
 	local count = 0
 	for _, amount in state.Bag do
 		count += amount
 	end
 	local shop = {}
 	for _, axis in HudModel.AXES do
-		table.insert(shop, shopRow(env, state, axis))
+		table.insert(shop, shopRow(env, state, axis, bagBonus))
 	end
 	return {
 		Stardust = state.Stardust,
@@ -208,6 +220,9 @@ function HudModel.build(env: Env, snapshot: unknown): Model
 		BagCapacity = capacity,
 		BagText = `{env.Text.formatNumber(count)}/{env.Text.formatNumber(capacity)}`,
 		BagFull = count >= capacity,
+		BagNoticeText = if extras and extras.BagHint == true
+			then `{HudModel.Text.BagFull} · {HudModel.Text.BigBagHint}`
+			else HudModel.Text.BagFull,
 		Shop = shop,
 		Unlock = unlockModel(env, state),
 	}

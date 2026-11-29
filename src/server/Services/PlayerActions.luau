@@ -15,6 +15,8 @@ export type Data = {
 	Bag: { [string]: number },
 	-- 보너스 구역 기록 (Sprint 9). 행동 판정은 바꾸지 않고 그대로 넘긴다.
 	Bonus: { [string]: { Found: boolean, LastUsedAt: number } },
+	-- 누적 별가루 (Sprint 12). 별가루가 늘어난 만큼만 더한다. 없으면(오래된 테스트 데이터) 지금 별가루로 본다.
+	TotalStardust: number,
 }
 export type Env = {
 	Balance: any, -- shared/Config/Balance
@@ -88,6 +90,9 @@ local function merge(data: Data, state: any, bag: { [string]: number }?): Data
 		UnlockedZones = table.clone(state.UnlockedZones),
 		Bag = if bag then bag else table.clone(data.Bag),
 		Bonus = data.Bonus, -- 빠뜨리면 다음 저장에서 발견 기록이 사라진다
+		-- 누적: 늘어난 별가루만 더한다(환전·보너스 별). 업그레이드·해금으로 줄어든 것은 무시 (Sprint 12 D-S12-1)
+		TotalStardust = (data.TotalStardust or data.Stardust)
+			+ math.max(state.Stardust - data.Stardust, 0),
 	}
 end
 
@@ -113,6 +118,7 @@ function PlayerActions.swing(
 		Origin: Position?,
 		Shards: { Shard },
 		Bonus: { Zone: string, Reward: number, Shards: { Shard } }?,
+		BagBonus: number?, -- 큰 가방 패스로 더하는 가방 칸 (Sprint 12, 서버 PassService가 정한다)
 	}
 ): Result
 	if data == nil then
@@ -122,6 +128,16 @@ function PlayerActions.swing(
 	end
 	local cooldown = stat(env, data, "Cooldown")
 	local capacity = stat(env, data, "Capacity")
+	local extra = context.BagBonus
+	if
+		capacity
+		and type(extra) == "number"
+		and extra == extra
+		and extra > 0
+		and extra ~= math.huge
+	then
+		capacity += math.floor(extra)
+	end
 	local radius = stat(env, data, "Radius")
 	local catch = stat(env, data, "Catch")
 	if cooldown == nil or capacity == nil or radius == nil or catch == nil then

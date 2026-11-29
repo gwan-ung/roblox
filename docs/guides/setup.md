@@ -245,6 +245,26 @@ Lighting에 Atmosphere가 이미 있으면 AmbienceController는 새로 만들�
 3. Actions → Publish → Run workflow에서 브랜치를 **main**으로 둔다. 다른 브랜치를 고르면 검사만 돌고 publish 작업은 건너뛰어(회색 skipped) 아무것도 게시되지 않는다. 값이 빠져 있으면 첫 단계가 빠진 이름을 알리고 실패한다. 성공하면 응답의 `versionNumber`가 로그에 남는다.
 4. 게시 직후 Creator Hub에서 "Migrate to Latest Update"(또는 서버 종료)로 구버전 서버를 내린다. 구버전 서버가 새 저장 필드를 지울 수 있다(Sprint 9 주의).
 
+## 순위와 게임패스 확인 (Studio)
+
+누적 계산·되살리기·순위 행·가방 칸은 `Earnings.spec.luau`, 화면 가방 상한·안내는 `HudModel.pass.spec.luau`, 게시판 위치는 `MapPlan.board.spec.luau`가 자동으로 검증한다.
+
+**게임패스 만들기:** Creator Hub → 경험 → Monetization → Passes에서 "Big Bag"과 "Star Net"을 만들고 가격을 정한다. 각 패스 번호를 `src/shared/Config/Passes.luau`의 `BigBag.Id`, `StarNet.Id`에 넣는다(0이면 상점에 보이지 않는다). 번호는 비밀이 아니다.
+
+| # | 절차 | 기대 |
+|---|------|------|
+| L-1 | 접속 | 플레이어 목록에 Stardust Earned(기존 계정은 지금 별가루 + 업그레이드·해금에 쓴 별가루) |
+| L-2 | 조각 환전, 업그레이드 구매 | 누적이 환전만큼 늘고 구매로는 줄지 않는다 |
+| L-3 | 로컬 서버 2명, 2분 대기 | 시작 지점 뒤 게시판에 두 명이 순위대로 |
+| L-4 | 패스 번호 0 | 상점에 Passes 항목이 없다 |
+| L-5 | 패스 번호를 넣고 Studio 테스트 구매(Studio에서는 실제 결제 없이 흉내) | 바로 Owned. 큰 가방은 Bag 상한 +20, 별빛 그물은 등불이 무지갯빛(다른 플레이어 화면에서도). 휴대폰 가로 화면에서도 상점 Close·Buy가 화면 안(패널이 화면 높이로 잘리고 줄을 끌어 스크롤한다, 버튼 크기는 그대로) |
+| L-6 | 가방 가득(큰 가방 없음, 번호 있음) | "Bag full … · Bigger bag? See the Shop" |
+| L-7 | 회귀: 수집·환전·해금·보너스 포털·이동 검사 | 이전과 같다 |
+
+Studio 테스트 구매는 저장되지 않아 재접속하면 사라진다. "재접속해도 유지"는 게시한 뒤 실제 서버에서 확인한다(산 계정으로 다시 들어가 Owned와 효과 확인). 구버전 서버는 `TotalStardust`를 지울 수 있지만 다음 로드 때 업그레이드·해금 기록으로 다시 계산된다(게시 뒤 구버전 서버 내리기는 위 "Roblox 게시" 4단계).
+
+알려진 한계: 순위 게시판(24×14 studs, 두 단 25명씩)의 글자는 휴대폰 화면에서 게시판 앞 약 12 studs 안에서 읽힌다. 멀리서는 제목과 상위 순위만 보인다.
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |

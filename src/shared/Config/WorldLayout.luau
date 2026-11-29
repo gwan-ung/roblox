@@ -74,6 +74,8 @@ local WorldLayout = table.freeze({
 
 	-- 플레이어 시작 위치 (해변)
 	Spawn = box(vector(0, 0.5, 30), vector(8, 1, 8)),
+	-- 전체 순위 게시판 (Sprint 12 D-S12-7): 시작 지점 뒤 해변 앞쪽 가장자리. 앞면(−Z)이 시작 지점을 본다.
+	Leaderboard = box(vector(0, 7, 50), vector(24, 14, 0.6)), -- 50명을 두 단(25명씩)으로 읽을 수 있는 크기 (평가 #1)
 
 	Zones = table.freeze({
 		Beach = table.freeze({

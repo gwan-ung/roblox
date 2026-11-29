@@ -93,6 +93,8 @@ function BonusRules.enter(
 	bonus[zone] = { Found = true, LastUsedAt = now }
 	local nextData = table.clone(data)
 	nextData.Stardust = data.Stardust + reward
+	-- 첫 발견 보상도 번 별가루다: 누적에 더한다 (Sprint 12 D-S12-1, PlayerActions.merge와 같은 규칙)
+	nextData.TotalStardust = (data.TotalStardust or data.Stardust) + reward
 	nextData.Bonus = bonus
 	return nextData, reward
 end

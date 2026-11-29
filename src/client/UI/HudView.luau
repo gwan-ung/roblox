@@ -61,6 +61,13 @@ function HudView.new(parent: Instance): View
 	bagNotice.Size = UDim2.fromOffset(HudLayout.BAG_NOTICE.Width, HudLayout.BAG_NOTICE.Height)
 	bagNotice.Visible = false
 	bagNotice.TextStrokeTransparency = 0.4
+	-- 큰 가방 안내가 붙으면 두 줄로 감싼다. 상자보다 길 때만 줄이고 14px보다 커지지 않는다 (Sprint 12 평가 #3·#B)
+	bagNotice.TextWrapped = true
+	bagNotice.TextScaled = true
+	local bagNoticeSize = Instance.new("UITextSizeConstraint")
+	bagNoticeSize.MaxTextSize = 14
+	bagNoticeSize.MinTextSize = 11
+	bagNoticeSize.Parent = bagNotice
 	bagNotice.Parent = gui
 
 	local timerPanel = Theme.panel("ShowerTimer")
@@ -132,6 +139,7 @@ function HudView.update(view: View, model: HudModel.Model)
 	view.Bag.Text = `{HudModel.Text.Bag} {model.BagText}`
 	view.Bag.TextColor3 = if model.BagFull then Theme.WARN else Theme.TEXT
 	view.BagNotice.Visible = model.BagFull
+	view.BagNotice.Text = model.BagNoticeText
 end
 
 local METEOR_COLOR = Color3.fromRGB(

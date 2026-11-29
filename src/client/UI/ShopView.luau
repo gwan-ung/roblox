@@ -84,6 +84,35 @@ function ShopView.update(view: View, shop: { HudModel.ShopRow })
 	end
 end
 
+ShopView.CONTENT_TOP = 44 -- 제목·닫기 아래 줄이 시작하는 높이
+
+-- 제목·닫기를 뺀 줄(업그레이드, Passes)을 스크롤 영역으로 옮긴다 (Sprint 12 평가 #A).
+-- 패널이 화면보다 클 때 버튼을 줄이지 않고(터치 44px 유지) 줄을 스크롤한다. 돌려주는 값은 줄 전체 높이.
+function ShopView.enableScroll(view: View): number
+	local panel = view.Panel
+	local scroll = Instance.new("ScrollingFrame")
+	scroll.Name = "Rows"
+	scroll.BackgroundTransparency = 1
+	scroll.BorderSizePixel = 0
+	scroll.Position = UDim2.fromOffset(0, ShopView.CONTENT_TOP)
+	scroll.Size = UDim2.new(1, 0, 1, -ShopView.CONTENT_TOP)
+	scroll.ScrollingDirection = Enum.ScrollingDirection.Y
+	scroll.ScrollBarThickness = 6
+	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
+	local bottom = 0
+	for _, child in panel:GetChildren() do
+		if child:IsA("GuiObject") and child ~= view.Close and child.Name ~= "Title" then
+			local y = child.Position.Y.Offset - ShopView.CONTENT_TOP
+			child.Position = UDim2.new(child.Position.X.Scale, child.Position.X.Offset, 0, y)
+			bottom = math.max(bottom, y + child.Size.Y.Offset)
+			child.Parent = scroll
+		end
+	end
+	scroll.CanvasSize = UDim2.fromOffset(0, bottom)
+	scroll.Parent = panel
+	return bottom
+end
+
 function ShopView.toggle(view: View)
 	view.Panel.Visible = not view.Panel.Visible
 end

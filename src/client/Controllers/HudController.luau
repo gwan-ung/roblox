@@ -4,6 +4,7 @@
 -- 유성우 상태(ShowerState, Sprint 7)를 받아 타이머를 스스로 세고, 상태가 바뀔 때 알린다. 일정은 서버가 정한다.
 -- 화면의 모든 값은 표시용이다. 상점 버튼은 BuyUpgrade Remote만 보내고, 결과는 서버가 정한다.
 
+local MarketplaceService = game:GetService("MarketplaceService")
 local Players = game:GetService("Players")
 local ProximityPromptService = game:GetService("ProximityPromptService")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -13,8 +14,10 @@ local Workspace = game:GetService("Workspace")
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Config"):WaitForChild("Balance"))
 local BonusNames = require(Shared:WaitForChild("Config"):WaitForChild("BonusNames"))
+local Earnings = require(Shared:WaitForChild("Util"):WaitForChild("Earnings"))
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
+local Passes = require(Shared:WaitForChild("Config"):WaitForChild("Passes"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 local ShowerNames = require(Shared:WaitForChild("Config"):WaitForChild("ShowerNames"))
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
@@ -23,6 +26,7 @@ local BonusModel = require(script.Parent.Parent.UI.BonusModel)
 local HudLayout = require(script.Parent.Parent.UI.HudLayout)
 local HudModel = require(script.Parent.Parent.UI.HudModel)
 local HudView = require(script.Parent.Parent.UI.HudView)
+local PassShopView = require(script.Parent.Parent.UI.PassShopView)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
 local ShowerModel = require(script.Parent.Parent.UI.ShowerModel)
 
@@ -80,8 +84,59 @@ local function updatePrompts()
 	end
 end
 
+-- 상점 Passes 구역 (Sprint 12 D-S12-8): 등록된 패스만 보인다. 구매 창은 Roblox가 열고, 소유는 서버가 단 속성으로 표시한다.
+local function setupPasses()
+	local player = Players.LocalPlayer
+	local entries: { PassShopView.Entry } = {}
+	for _, key in Passes.Order do
+		local pass = (Passes :: any)[key]
+		if Earnings.enabled(pass) then
+			table.insert(entries, { Key = key, Name = pass.Name, Description = pass.Description })
+		end
+	end
+	local view = PassShopView.attach(shop.Panel, entries, function(key: string)
+		MarketplaceService:PromptGamePassPurchase(player, (Passes :: any)[key].Id)
+	end)
+	local prices: { [string]: number } = {}
+	local function refresh()
+		local states = {}
+		for _, entry in entries do
+			local owns = player:GetAttribute((Passes.Attribute :: any)[entry.Key]) == true
+			states[entry.Key] = { Owned = owns, Price = prices[entry.Key] }
+		end
+		PassShopView.update(view, states)
+	end
+	for _, entry in entries do
+		player:GetAttributeChangedSignal((Passes.Attribute :: any)[entry.Key]):Connect(refresh)
+		task.spawn(function() -- 가격은 Roblox 상품 정보에서. 실패하면 Buy만 보인다
+			local ok, info = pcall(function()
+				return MarketplaceService:GetProductInfo(
+					(Passes :: any)[entry.Key].Id,
+					Enum.InfoType.GamePass
+				)
+			end)
+			if ok and type(info) == "table" and type(info.PriceInRobux) == "number" then
+				prices[entry.Key] = info.PriceInRobux
+				refresh()
+			end
+		end)
+	end
+	refresh()
+end
+
+-- 패스(Sprint 12): 서버가 단 플레이어 속성으로 큰 가방 칸과 안내 여부를 정한다(판정은 서버, 여기는 표시만)
+local lastSnapshot: unknown = nil
+local function passExtras(): { BagBonus: number, BagHint: boolean }
+	local owns = Players.LocalPlayer:GetAttribute(Passes.Attribute.BigBag) == true
+	return {
+		BagBonus = Earnings.bagBonus(Passes, owns),
+		BagHint = Earnings.enabled(Passes.BigBag) and not owns,
+	}
+end
+
 local function render(snapshot: unknown)
-	model = HudModel.build(env, snapshot)
+	lastSnapshot = snapshot
+	model = HudModel.build(env, snapshot, passExtras())
 	HudView.update(hud, model)
 	ShopView.update(shop, model.Shop)
 	updatePrompts()
@@ -175,6 +230,20 @@ function HudController.Init()
 	end)
 	HudView.update(hud, model)
 	ShopView.update(shop, model.Shop)
+	Players.LocalPlayer:GetAttributeChangedSignal(Passes.Attribute.BigBag):Connect(function()
+		render(lastSnapshot) -- 큰 가방을 사면 바로 상한이 바뀐다
+	end)
+	setupPasses()
+	-- 상점 패널이 화면 높이보다 크면(휴대폰 가로 + 패스) 패널을 화면 높이로 자르고 줄을 스크롤한다.
+	-- 버튼은 줄이지 않는다(터치 44px, Sprint 12 평가 #A)
+	local fullHeight = shop.Panel.Size.Y.Offset
+	ShopView.enableScroll(shop)
+	local function fitShop()
+		local height = HudLayout.panelHeight(hud.Gui.AbsoluteSize.Y, fullHeight)
+		shop.Panel.Size = UDim2.fromOffset(shop.Panel.Size.X.Offset, height)
+	end
+	fitShop()
+	hud.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitShop)
 end
 
 function HudController.Start()

@@ -185,6 +185,9 @@ local function zoneArea(g: any, layout: any, zone: string): Area
 	if zone == "Beach" then
 		table.insert(blocked, g.boxRect(layout.Observatory, 2))
 		table.insert(blocked, g.boxRect(layout.Spawn, 2))
+		if layout.Leaderboard then
+			table.insert(blocked, g.boxRect(layout.Leaderboard, 3)) -- 순위 게시판 앞을 가리지 않는다 (Sprint 12)
+		end
 	end
 	local portals = {}
 	local portal = layout.Portals and layout.Portals[zone]

@@ -12,6 +12,7 @@ export type Data = {
 	UnlockedZones: { [string]: boolean },
 	Bag: { [string]: number },
 	Bonus: { [string]: { Found: boolean, LastUsedAt: number } }, -- 숨은 보너스 구역 기록 (Sprint 9)
+	TotalStardust: number, -- 누적 별가루: 지금까지 번 총량, 줄지 않는다 (Sprint 12)
 }
 -- shared/Config/Balance와 같은 모양 (Luau 표 타입은 필드가 정확히 맞아야 넘길 수 있다).
 export type Names = {
@@ -56,6 +57,7 @@ function ProfileSchema.defaults(): Data
 		UnlockedZones = {},
 		Bag = {},
 		Bonus = {},
+		TotalStardust = 0,
 	}
 end
 
@@ -132,7 +134,13 @@ local function copyBonus(names: Names, source: unknown): { [string]: any }?
 end
 
 -- 저장된 값을 검사해 스키마에 있는 필드만 담은 새 표를 돌려준다. 실패하면 (nil, 사유).
-function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
+-- restore: TotalStardust가 없는 기존 프로필의 누적 값을 검증된 데이터로 계산한다(Sprint 12 R2, Earnings.restore).
+-- 주지 않으면 지금 별가루로 채운다.
+function ProfileSchema.validate(
+	names: Names,
+	raw: unknown,
+	restore: ((any) -> number)?
+): (Data?, string?)
 	if type(raw) ~= "table" then
 		return nil, Reason.InvalidData
 	end
@@ -154,15 +162,25 @@ function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 	if upgrades == nil or unlocked == nil or bag == nil or bonus == nil then
 		return nil, Reason.InvalidData
 	end
-	return {
+	local data: Data = {
 		Version = ProfileSchema.VERSION,
 		Stardust = record.Stardust,
 		Upgrades = upgrades,
 		UnlockedZones = unlocked,
 		Bag = bag,
 		Bonus = bonus :: any,
-	},
-		nil
+		TotalStardust = 0,
+	}
+	local total = record.TotalStardust
+	if total == nil then
+		-- 기존 프로필: 한 번 되살린다. 다음 저장부터 이 값이 남는다 (마이그레이션 함수 없음)
+		total = if restore then restore(data) else record.Stardust
+	end
+	if not isCount(total) then
+		return nil, Reason.InvalidData
+	end
+	data.TotalStardust = total :: number
+	return data, nil
 end
 
 return table.freeze(ProfileSchema)

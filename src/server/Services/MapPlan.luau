@@ -8,7 +8,7 @@ export type Vector = { X: number, Y: number, Z: number }
 export type Color = { R: number, G: number, B: number }
 export type PartSpec = {
 	Name: string,
-	Kind: string, -- Ground | Path | Barrier | Observatory | Spawn | Portal
+	Kind: string, -- Ground | Path | Barrier | Observatory | Spawn | Portal | Board
 	Position: Vector,
 	Size: Vector,
 	Color: Color,
@@ -54,6 +54,7 @@ local PALETTE = table.freeze({
 	Spawn = { R = 100, G = 105, B = 135 },
 	Island = { R = 120, G = 110, B = 170 }, -- 보너스 섬 바닥 (Sprint 9)
 	Portal = { R = 190, G = 225, B = 255 },
+	Board = { R = 70, G = 55, B = 45 }, -- 순위 게시판 (Sprint 12)
 })
 
 local MATERIAL = table.freeze({
@@ -69,6 +70,7 @@ local MATERIAL = table.freeze({
 
 MapPlan.PORTAL_KIND = "Portal"
 MapPlan.RETURN_PORTAL = "BonusReturnPortal"
+MapPlan.LEADERBOARD = "LeaderboardBoard"
 local DEFAULT_GROUND = { R = 50, G = 52, B = 80 }
 local DEFAULT_MATERIAL = "SmoothPlastic"
 
@@ -249,6 +251,18 @@ function MapPlan.build(layout: any): { PartSpec }
 			"Spawn"
 		)
 	)
+	-- 전체 순위 게시판 판 (Sprint 12): LeaderboardService가 앞면에 SurfaceGui를 단다
+	if layout.Leaderboard then
+		local board = part(
+			MapPlan.LEADERBOARD,
+			"Board",
+			layout.Leaderboard.Center,
+			layout.Leaderboard.Size,
+			PALETTE.Board
+		)
+		board.Material = "WoodPlanks"
+		table.insert(parts, board)
+	end
 	return parts
 end
 

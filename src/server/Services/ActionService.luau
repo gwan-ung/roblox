@@ -15,6 +15,7 @@ local Collect = require(ReplicatedStorage.Shared.Util.Collect)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local LogText = require(ReplicatedStorage.Shared.Util.LogText)
 local MapService = require(ServerScriptService.Server.Services.MapService)
+local PassService = require(ServerScriptService.Server.Services.PassService)
 local PlayerActions = require(ServerScriptService.Server.Services.PlayerActions)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
 local RateLimit = require(ReplicatedStorage.Shared.Util.RateLimit)
@@ -173,6 +174,7 @@ local function onSwing(player: Player)
 		Origin = originOf(player),
 		Shards = ShardLedger.list(ShardService.ledger()),
 		Bonus = BonusService.session(player), -- 섬에 있으면 그 별만 잡는다
+		BagBonus = PassService.bagBonus(player), -- 큰 가방 패스 (Sprint 12, 서버가 확인한 소유)
 	})
 	local applied = apply(player, Names.Swing, outcome, nil)
 	if outcome.SwingAccepted and (applied or outcome.Data == nil) then

@@ -32,6 +32,8 @@
 | 데이터 유실·덮어쓰기 | 로드 실패 시 저장 금지, `UpdateAsync` 세션 락(다른 서버의 유효한 락이면 쓰지 않음, 300초 지나면 만료), 저장 데이터 버전이 더 높거나 손상되면 로드 실패로 처리, DataStore 접근을 `server/Data`로 한정 | 적용 (`src/server/Data/ProfileSession.luau`, 가짜 DataStore spec, 경계 테스트) |
 | 이동·전투 치팅 | 수집·환전 판정은 서버가 읽은 캐릭터 위치로 한다. 미해금 구역의 조각은 위치와 상관없이 수거되지 않는다. 서버가 0.5초마다 이동을 확인해 순간이동·속도(걷기 속도 × 1.5 + 여유 초과)·미해금 장벽 너머 이동을 마지막 정상 위치로 되돌리고, 플레이어마다 10초에 한 번 요약을 남긴다. 킥·밴은 하지 않는다 | 적용 (`src/server/Services/MoveRules.luau`, `MovementService.luau`, Sprint 11). 반복 위반 킥은 출시 후 로그를 보고 정한다 |
 | 서버 → 클라이언트 전용 Remote 스팸 | `Remotes.ClientBound` 4개는 서버가 받아서 버린다(처리·큐 경고 없음) | 적용 (`src/server/Services/SyncService.luau`) |
+| 게임패스 효과 위조 | 패스 소유는 서버가 `UserOwnsGamePassAsync`와 서버의 `PromptGamePassPurchaseFinished`로만 정하고 플레이어 속성으로 단다. 클라이언트 값은 쓰지 않는다. 확인이 실패하면 주지 않는다 | 적용 (`src/server/Services/PassService.luau`, Sprint 12) |
+| 순위 조작 | 누적 별가루는 서버 판정(환전·보너스)으로만 늘고, 전체 순위는 서버가 OrderedDataStore에 쓴다 | 적용 (`src/server/Services/LeaderboardService.luau`) |
 | 비밀 값 커밋 | 저장소에 비밀 금지, 리뷰에서 확인. Roblox 게시 키는 GitHub Secrets(`ROBLOX_API_KEY` 등)에만 두고 워크플로가 출력하지 않는다 | 규약 수립, 게시 워크플로 정적 검사(`tests/ci/test_publish_workflow.py`) |
 | 악성 외부 모델·패키지 | 출처를 확인한 패키지만 사용, 버전 고정 | 규약 수립 |
 

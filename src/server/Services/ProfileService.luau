@@ -12,6 +12,8 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ServerStorage = game:GetService("ServerStorage")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local Earnings = require(ReplicatedStorage.Shared.Util.Earnings)
+local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local PlayerDataStore = require(ServerScriptService.Server.Data.PlayerDataStore)
 local ProfileKeeper = require(ServerScriptService.Server.Data.ProfileKeeper)
 local ProfileSchema = require(ServerScriptService.Server.Data.ProfileSchema)
@@ -210,7 +212,10 @@ function ProfileService.Init()
 		end,
 		serverId = serverId,
 		validate = function(raw: unknown): (any, string?)
-			return ProfileSchema.validate(Balance, raw)
+			-- 누적 별가루가 없는 기존 프로필은 산 것·해금한 것으로 되살린다 (Sprint 12 R2)
+			return ProfileSchema.validate(Balance, raw, function(data: any): number
+				return Earnings.restore(Balance, Economy, data)
+			end)
 		end,
 		defaults = ProfileSchema.defaults,
 	}, ProfileSession)

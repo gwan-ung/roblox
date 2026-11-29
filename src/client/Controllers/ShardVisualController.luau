@@ -14,6 +14,7 @@ local Shared = ReplicatedStorage:WaitForChild("Shared")
 local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
 local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
+local StarNetStyle = require(script.Parent.Parent.UI.StarNetStyle)
 local StarShape = require(script.Parent.Parent.UI.StarShape)
 
 type Star = { Root: BasePart, Model: Model, Phase: number }
@@ -215,7 +216,8 @@ local function removeStar(source: BasePart, withBurst: boolean)
 	starCount -= 1
 	if withBurst then
 		local light = star.Root:FindFirstChildOfClass("PointLight")
-		burst(star.Root.Position, if light then light.Color else Color3.new(1, 1, 1))
+		local color = if light then light.Color else Color3.new(1, 1, 1)
+		burst(star.Root.Position, StarNetStyle.burstColor(star.Root.Position, color)) -- 별빛 그물이면 무지갯빛 (Sprint 12)
 	end
 	star.Model:Destroy()
 end

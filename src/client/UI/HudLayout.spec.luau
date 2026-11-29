@@ -71,3 +71,24 @@ for _, width in { 320, 375, 414, 771, 931, 1366 } do
 		)
 	end
 end
+
+-- 상점 패널 높이 (Sprint 12 평가 #2·#A): 휴대폰 가로(높이 375)에서 패스를 더한 패널(492)을 화면 높이로 자른다.
+-- 버튼은 줄이지 않고(배율 없음) 줄을 스크롤하므로 터치 44px는 그대로다.
+do
+	local height = HudLayout.panelHeight(375, 492)
+	assert(
+		height <= 375 - 2 * HudLayout.MARGIN + 1e-9,
+		`높이 375: 패널이 화면 안 ({height})`
+	)
+	assert(HudLayout.panelHeight(1080, 492) == 492, "큰 화면: 그대로")
+	assert(
+		HudLayout.panelHeight(100, 492) == HudLayout.MIN_PANEL_HEIGHT,
+		"아주 작은 화면: 최소 높이"
+	)
+	assert(HudLayout.panelHeight(375, 120) == 120, "패널이 작으면 늘리지 않는다")
+	for _, bad in { 0, -1, 0 / 0, math.huge, "x" } :: { any } do
+		assert(HudLayout.panelHeight(bad, 492) == 492, `잘못된 화면 높이 {bad}`)
+	end
+	-- 최소 높이에 제목(44) + 터치 44px 버튼 한 줄 + 위아래 여백(32)이 들어간다
+	assert(HudLayout.MIN_PANEL_HEIGHT >= 44 + 44 + 32, "최소 높이에 버튼 한 줄")
+end
