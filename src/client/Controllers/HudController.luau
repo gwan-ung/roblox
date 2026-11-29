@@ -246,6 +246,11 @@ function HudController.Init()
 	hud.Gui:GetPropertyChangedSignal("AbsoluteSize"):Connect(fitShop)
 end
 
+-- 첫 접속 안내(Sprint 13 D-S13-7)가 화면·Shop 버튼·상점 창을 경로가 아니라 참조로 받는다. Init 뒤에 부른다
+function HudController.views(): { Gui: ScreenGui, ShopButton: TextButton, ShopPanel: Frame }
+	return { Gui = hud.Gui, ShopButton = hud.ShopButton, ShopPanel = shop.Panel }
+end
+
 function HudController.Start()
 	-- 마지막 입력이 터치면 Shop을 점프 버튼 위로 올리고, 입력 종류가 바뀔 때마다 다시 정한다 (D-S6-4)
 	-- 포인터·키 입력만 본다: 가속도계·텍스트 입력 같은 이벤트로 버튼이 오가지 않게 한다 (Sprint 6 #6)

@@ -92,8 +92,8 @@ function HudView.new(parent: Instance): View
 
 	local shopButton = Theme.button("ShopButton", HudModel.Text.Shop)
 	shopButton.AnchorPoint = Vector2.new(1, 1)
-	shopButton.Position = UDim2.new(1, -16, 1, -16) -- 입력 종류에 따라 HudController가 placeShop으로 옮긴다
-	shopButton.Size = UDim2.fromOffset(120, 56)
+	shopButton.Position = UDim2.new(1, -HudLayout.SHOP.Margin, 1, -HudLayout.SHOP.Margin) -- 입력 종류에 따라 HudController가 placeShop으로 옮긴다
+	shopButton.Size = UDim2.fromOffset(HudLayout.SHOP.Width, HudLayout.SHOP.Height)
 	shopButton.Parent = gui
 
 	gui.Parent = parent
@@ -111,12 +111,12 @@ end
 
 -- Shop 버튼 위치 (Sprint 6 D-S6-4). 마지막 입력이 터치면 Roblox 기본 점프 버튼 위로 올린다.
 -- 점프 버튼은 큰 화면에서 바닥에서 약 210 px까지 차지하므로 버튼 아래 면을 바닥에서 240 px에 둔다.
-HudView.TOUCH_SHOP_BOTTOM = 240
+HudView.TOUCH_SHOP_BOTTOM = HudLayout.SHOP.TouchBottom -- 첫 접속 안내 배치와 같은 값 (Sprint 13 평가 #1)
 
 function HudView.placeShop(view: View, touch: boolean)
 	view.ShopButton.Position = if touch
-		then UDim2.new(1, -16, 1, -HudView.TOUCH_SHOP_BOTTOM)
-		else UDim2.new(1, -16, 1, -16)
+		then UDim2.new(1, -HudLayout.SHOP.Margin, 1, -HudView.TOUCH_SHOP_BOTTOM)
+		else UDim2.new(1, -HudLayout.SHOP.Margin, 1, -HudLayout.SHOP.Margin)
 end
 
 -- 화면 폭에 맞춘 타이머·알림·가방 알림 배치 (Sprint 11 D-S11-10, HudLayout). 화면 크기가 바뀔 때마다 HudController가 부른다.
