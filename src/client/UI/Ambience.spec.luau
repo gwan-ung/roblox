@@ -15,11 +15,11 @@ end
 do
 	assert(Ambience.place(WorldLayout, at(0, 1, 0), nil, DEFAULT) == "Beach", "TC4 해변")
 	assert(
-		Ambience.place(WorldLayout, at(0, 41, -240), "Beach", DEFAULT) == "CloudForest",
+		Ambience.place(WorldLayout, at(0, 41, -380), "Beach", DEFAULT) == "CloudForest",
 		"TC4 구름숲"
 	)
 	assert(
-		Ambience.place(WorldLayout, at(0, 81, -430), "Beach", DEFAULT) == "AuroraPlateau",
+		Ambience.place(WorldLayout, at(0, 81, -660), "Beach", DEFAULT) == "AuroraPlateau",
 		"TC4 오로라 고원"
 	)
 	assert(
@@ -28,7 +28,7 @@ do
 	)
 	-- 길 위(계단 중간)와 바닥 밖은 직전 값
 	assert(
-		Ambience.place(WorldLayout, at(0, 20, -140), "CloudForest", DEFAULT) == "CloudForest",
+		Ambience.place(WorldLayout, at(0, 20, -250), "CloudForest", DEFAULT) == "CloudForest",
 		"TC4 길 위는 직전 유지"
 	)
 	assert(
@@ -36,7 +36,7 @@ do
 		"TC4 바닥 밖은 직전 유지"
 	)
 	assert(
-		Ambience.place(WorldLayout, at(0, 20, -140), nil, DEFAULT) == DEFAULT,
+		Ambience.place(WorldLayout, at(0, 20, -250), nil, DEFAULT) == DEFAULT,
 		"TC4 직전 없음"
 	)
 	-- 바닥 위로 너무 높거나 아래로 떨어지면 그 곳이 아니다

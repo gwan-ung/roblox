@@ -21,7 +21,7 @@ StarShape.MAX_PARTS = 12 -- 별 하나를 그리는 파트 수
 StarShape.PARTS_PER_STAR = StarShape.POINTS * 2 + 2 -- 팔마다 쐐기 2개 + 가운데 원판 + 루트
 StarShape.NORMAL_PARTICLE_RATE = 3 -- 초당 반짝이 (상한 4)
 StarShape.METEOR_PARTICLE_RATE = 8 -- 초당 반짝이 (상한 10)
-StarShape.MAX_STARS = 150 -- 동시에 그리는 별 수 (서버 조각 상한 120보다 크게)
+StarShape.MAX_STARS = 300 -- 동시에 그리는 별 수: 서버 조각 상한 240 + 보너스 별 30보다 크게 (Sprint 16 평가 #1)
 
 -- 움직임
 StarShape.SPIN_SPEED = math.rad(60) -- 초당 회전 각도

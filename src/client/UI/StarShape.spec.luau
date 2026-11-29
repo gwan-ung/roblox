@@ -1,6 +1,7 @@
 --!strict
 
 -- StarShape 테스트 (Sprint 8, spec 테스트 케이스 7·8): 꼭짓점 계산, 팔 모양, 성능 상한 상수.
+local Balance = require("../../shared/Config/Balance")
 local StarShape = require("./StarShape")
 
 local EPSILON = 1e-9
@@ -87,4 +88,8 @@ assert(
 )
 assert(StarShape.NORMAL_PARTICLE_RATE <= 4, "평소 반짝이 초당 4 이하")
 assert(StarShape.METEOR_PARTICLE_RATE <= 10, "유성 반짝이 초당 10 이하")
-assert(StarShape.MAX_STARS >= 120, "별 수 상한은 서버 조각 상한 이상")
+-- 숫자를 박지 않고 실제 상한과 비교한다(Sprint 16 평가 #1: 서버 상한이 바뀌어도 잡는다)
+assert(
+	StarShape.MAX_STARS >= Balance.MaxActiveShards + Balance.Bonus.Count,
+	"별 수 상한은 서버 조각 상한 + 보너스 별 수 이상"
+)

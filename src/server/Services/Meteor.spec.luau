@@ -25,7 +25,7 @@ local function half(): number
 	return 0.5
 end
 
--- TC3: 유성우 시작 틱에 구역마다 10개, 3개를 잡으면 2초 안에는 7개, 2초 뒤 10개, 끝나면 0개
+-- TC3: 유성우 시작 틱에 구역마다 20개, 3개를 잡으면 2초 안에는 17개, 2초 뒤 20개, 끝나면 0개 (Sprint 16)
 do
 	local ledger = ShardLedger.new(Balance)
 	local spawner = ShardSpawner.new(Balance, AREAS)
@@ -63,11 +63,11 @@ do
 	end
 
 	tick(0, false)
-	assert(ShardLedger.count(ledger) == 90, "평소 90 (구역 3개)")
+	assert(ShardLedger.count(ledger) == 180, "평소 180 (구역 3개 × 60, Sprint 16)")
 	tick(10, true)
-	assert(ShardLedger.count(ledger, "Beach", METEOR) == 10, "해변 유성 10")
-	assert(ShardLedger.count(ledger, "CloudForest", METEOR) == 10, "구름숲 유성 10")
-	assert(ShardLedger.count(ledger) == 120, "전체 120")
+	assert(ShardLedger.count(ledger, "Beach", METEOR) == 20, "해변 유성 20")
+	assert(ShardLedger.count(ledger, "CloudForest", METEOR) == 20, "구름숲 유성 20")
+	assert(ShardLedger.count(ledger) == 240, "전체 240")
 
 	local beachMeteors = {}
 	for _, shard in ShardLedger.list(ledger) do
@@ -77,12 +77,12 @@ do
 	end
 	ShardLedger.claim(ledger, beachMeteors)
 	tick(11, true)
-	assert(ShardLedger.count(ledger, "Beach", METEOR) == 7, "2초 안에는 7")
+	assert(ShardLedger.count(ledger, "Beach", METEOR) == 17, "2초 안에는 17")
 	tick(11.9, true)
-	assert(ShardLedger.count(ledger, "Beach", METEOR) == 7, "1.9초 뒤에도 7")
+	assert(ShardLedger.count(ledger, "Beach", METEOR) == 17, "1.9초 뒤에도 17")
 	tick(13, true)
-	assert(ShardLedger.count(ledger, "Beach", METEOR) == 10, "2초 뒤 10")
-	assert(ShardLedger.count(ledger, "Beach") == 30, "평소 조각은 그대로")
+	assert(ShardLedger.count(ledger, "Beach", METEOR) == 20, "2초 뒤 20")
+	assert(ShardLedger.count(ledger, "Beach") == 60, "평소 조각은 그대로")
 
 	tick(70, false)
 	assert(
@@ -90,24 +90,24 @@ do
 			and ShardLedger.count(ledger, "CloudForest", METEOR) == 0,
 		"끝나면 0"
 	)
-	assert(ShardLedger.count(ledger) == 90, "끝나도 평소 90")
+	assert(ShardLedger.count(ledger) == 180, "끝나도 평소 180")
 
 	-- 다음 유성우 시작 틱에 다시 바로 채운다 (지난 예약이 남지 않는다)
 	tick(500, true)
-	assert(ShardLedger.count(ledger, "Beach", METEOR) == 10, "다음 유성우도 바로 10")
+	assert(ShardLedger.count(ledger, "Beach", METEOR) == 20, "다음 유성우도 바로 20")
 end
 
 -- 장부: 유성 조각 상한, 모르는 종류, Shower가 없는 상한표
 do
 	local ledger = ShardLedger.new(Balance)
-	for index = 1, 11 do
+	for index = 1, 21 do
 		local added = ShardLedger.add(ledger, {
 			Id = `m{index}`,
 			Position = { X = 0, Y = 0, Z = 0 },
 			Zone = "Beach",
 			Kind = METEOR,
 		})
-		assert(added == (index <= 10), `유성 상한 {index}`)
+		assert(added == (index <= 20), `유성 상한 {index}`)
 	end
 	assert(
 		not ShardLedger.add(
@@ -124,7 +124,7 @@ do
 		),
 		"Shower 규칙이 없으면 유성 조각 거부"
 	)
-	assert(#ShardLedger.removeKind(ledger, METEOR) == 10, "removeKind")
+	assert(#ShardLedger.removeKind(ledger, METEOR) == 20, "removeKind")
 end
 
 local function swingWith(bag: { [string]: number }, shards: { any }, catch: number?)

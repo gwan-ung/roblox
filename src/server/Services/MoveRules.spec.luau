@@ -63,30 +63,30 @@ do
 	local aurora = WorldLayout.Zones.AuroraPlateau.Barrier
 	local cloudBack = cloud.Center.Z - cloud.Size.Z / 2
 	local auroraBack = aurora.Center.Z - aurora.Size.Z / 2
-	assert(math.abs(cloudBack + 111) < 1e-9, "TC1 구름숲 장벽 뒤쪽 면 z −111")
+	assert(math.abs(cloudBack + 206) < 1e-9, "TC1 구름숲 장벽 뒤쪽 면 z −206 (Sprint 16)")
 	local function locked(progress: any, p: any): boolean
 		return MoveRules.locked(WorldLayout, ORDER, progress, p)
 	end
-	assert(locked(1, at(0, 1, -111.01)), "TC1 진행 1: 장벽 너머")
-	assert(locked(1, at(0, 41, -240)), "TC1 진행 1: 구름숲 바닥")
-	assert(not locked(1, at(0, 1, -108)), "TC1 진행 1: 장벽 앞")
+	assert(locked(1, at(0, 1, -206.01)), "TC1 진행 1: 장벽 너머")
+	assert(locked(1, at(0, 41, -380)), "TC1 진행 1: 구름숲 바닥")
+	assert(not locked(1, at(0, 1, -203)), "TC1 진행 1: 장벽 앞")
 	assert(
-		not locked(1, at(0, 1, -110.5)),
+		not locked(1, at(0, 1, -205.5)),
 		"TC1 진행 1: 장벽 안쪽(앞면과 뒷면 사이)은 잠기지 않는다"
 	)
-	assert(not locked(1, at(0, 1, -111)), "TC1 진행 1: 뒷면 위는 잠기지 않는다")
+	assert(not locked(1, at(0, 1, -206)), "TC1 진행 1: 뒷면 위는 잠기지 않는다")
 	assert(not locked(1, at(0, 1, 0)), "TC1 진행 1: 해변")
-	assert(not locked(2, at(0, 41, -240)), "TC1 진행 2: 구름숲 바닥")
+	assert(not locked(2, at(0, 41, -380)), "TC1 진행 2: 구름숲 바닥")
 	assert(locked(2, at(0, 81, auroraBack - 0.01)), "TC1 진행 2: 오로라 장벽 너머")
-	assert(locked(2, at(0, 81, -430)), "TC1 진행 2: 오로라 바닥")
-	assert(not locked(3, at(0, 81, -430)), "TC1 진행 3: 오로라 바닥")
+	assert(locked(2, at(0, 81, -660)), "TC1 진행 2: 오로라 바닥")
+	assert(not locked(3, at(0, 81, -660)), "TC1 진행 3: 오로라 바닥")
 	assert(not locked(3, at(0, 1, -2000)), "TC1 진행 3: 어디든 잠기지 않음")
 	assert(not locked(1, at(0, 201, 300)), "TC1 보너스 섬")
-	assert(locked(0 / 0, at(0, 41, -240)), "TC1 잘못된 진행 단계는 1")
-	assert(locked(0, at(0, 41, -240)), "TC1 진행 0은 1")
+	assert(locked(0 / 0, at(0, 41, -380)), "TC1 잘못된 진행 단계는 1")
+	assert(locked(0, at(0, 41, -380)), "TC1 진행 0은 1")
 	-- judge: 속도가 정상이어도 잠긴 곳이면 Locked
-	assert(judge(1, at(0, 1, -105), 0.5, at(0, 1, -112)) == LOCKED, "TC1 걸어서 장벽 통과")
-	assert(judge(2, at(0, 1, -105), 0.5, at(0, 1, -112)) == nil, "TC1 해금하면 지나간다")
+	assert(judge(1, at(0, 1, -200), 0.5, at(0, 1, -207)) == LOCKED, "TC1 걸어서 장벽 통과")
+	assert(judge(2, at(0, 1, -200), 0.5, at(0, 1, -207)) == nil, "TC1 해금하면 지나간다")
 end
 
 -- TC2 기록기

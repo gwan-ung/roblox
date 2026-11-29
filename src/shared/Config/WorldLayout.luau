@@ -28,8 +28,8 @@ local LANDING_DEPTH = 10
 
 -- 구역 사이 길: 이전 구역 바닥 끝(StartZ, 높이 Base)에서 시작한다
 local LEGS = {
-	{ StartZ = -95, Base = 0 }, -- 해변 → 구름숲
-	{ StartZ = -285, Base = 40 }, -- 구름숲 → 오로라 고원
+	{ StartZ = -190, Base = 0 }, -- 해변 → 구름숲 (Sprint 16: 해변 끝)
+	{ StartZ = -470, Base = 40 }, -- 구름숲 → 오로라 고원 (Sprint 16: 구름숲 끝)
 }
 
 -- 다리 → 계단 → 착지대를 구역 순서대로 잇는다.
@@ -70,34 +70,34 @@ end
 
 local WorldLayout = table.freeze({
 	-- 환전은 캐릭터가 이 상자(+ 판정 허용 오차) 안에 있을 때만 된다. 아래 면이 해변 바닥 윗면(0)이다.
-	Observatory = box(vector(0, 6, -60), vector(24, 12, 24)),
+	Observatory = box(vector(0, 6, -150), vector(24, 12, 24)), -- Sprint 16: 해변 안, 다리(−190) 쪽
 
 	-- 플레이어 시작 위치 (해변)
-	Spawn = box(vector(0, 0.5, 30), vector(8, 1, 8)),
+	Spawn = box(vector(0, 0.5, 66), vector(8, 1, 8)), -- 조각 영역(Z ≤ 60) 밖 (Sprint 16 평가 #3)
 	-- 전체 순위 게시판 (Sprint 12 D-S12-7): 시작 지점 뒤 해변 앞쪽 가장자리. 앞면(−Z)이 시작 지점을 본다.
-	Leaderboard = box(vector(0, 7, 50), vector(24, 14, 0.6)), -- 50명을 두 단(25명씩)으로 읽을 수 있는 크기 (평가 #1)
+	Leaderboard = box(vector(0, 7, 80), vector(24, 14, 0.6)), -- 50명을 두 단(25명씩)으로 읽을 수 있는 크기 (평가 #1)
 
 	Zones = table.freeze({
 		Beach = table.freeze({
-			Ground = box(vector(0, -0.5, -20), vector(120, 1, 150)),
-			SpawnArea = box(vector(0, 2, 0), vector(80, 2, 80)),
+			Ground = box(vector(0, -0.5, -40), vector(240, 1, 300)), -- Sprint 16: 2배
+			SpawnArea = box(vector(0, 2, -20), vector(160, 2, 160)),
 			ShardCore = color(255, 255, 255),
 			ShardGlow = color(140, 210, 255),
 		}),
 		CloudForest = table.freeze({
-			Ground = box(vector(0, 39.5, -240), vector(90, 1, 90)),
-			SpawnArea = box(vector(0, 42, -240), vector(70, 2, 70)),
+			Ground = box(vector(0, 39.5, -380), vector(180, 1, 180)),
+			SpawnArea = box(vector(0, 42, -380), vector(140, 2, 140)),
 			ShardCore = color(225, 200, 255),
 			ShardGlow = color(150, 90, 255),
 			-- 해금 전에는 막혀 있는 입구. 다리 위를 가로막는다.
-			Barrier = box(vector(0, 20, -110), vector(40, 40, 2)),
+			Barrier = box(vector(0, 20, -205), vector(40, 40, 2)), -- 첫 다리(−190 ~ −220) 가운데
 		}),
 		AuroraPlateau = table.freeze({
-			Ground = box(vector(0, 79.5, -430), vector(90, 1, 90)),
-			SpawnArea = box(vector(0, 82, -430), vector(70, 2, 70)),
+			Ground = box(vector(0, 79.5, -660), vector(180, 1, 180)),
+			SpawnArea = box(vector(0, 82, -660), vector(140, 2, 140)),
 			ShardCore = color(200, 255, 225),
 			ShardGlow = color(40, 220, 170),
-			Barrier = box(vector(0, 60, -300), vector(40, 40, 2)),
+			Barrier = box(vector(0, 60, -485), vector(40, 40, 2)), -- 둘째 다리(−470 ~ −500) 가운데
 		}),
 	}),
 
@@ -107,16 +107,16 @@ local WorldLayout = table.freeze({
 
 	-- 숨은 보너스 구역 (Sprint 9 D-S9-1). 포털은 구역 바닥 가장자리 구석, 보너스 섬은 해변 북쪽 하늘(높이 200).
 	Portals = table.freeze({
-		Beach = vector(52, 1.5, 48),
-		CloudForest = vector(-40, 41.5, -280),
-		AuroraPlateau = vector(40, 81.5, -470),
+		Beach = vector(100, 1.5, 90),
+		CloudForest = vector(-80, 41.5, -450),
+		AuroraPlateau = vector(80, 81.5, -730),
 	}),
 	PortalSize = 3, -- 포털 고리 지름 (studs)
 	BonusIsland = table.freeze({
-		Ground = box(vector(0, 199.5, 300), vector(60, 1, 60)),
-		SpawnArea = box(vector(0, 202, 300), vector(50, 2, 50)),
-		Arrival = vector(0, 203, 280),
-		ReturnPortal = vector(0, 201.5, 325),
+		Ground = box(vector(0, 199.5, 300), vector(90, 1, 90)), -- Sprint 16: 1.5배
+		SpawnArea = box(vector(0, 202, 300), vector(75, 2, 75)),
+		Arrival = vector(0, 203, 270),
+		ReturnPortal = vector(0, 201.5, 337.5),
 	}),
 	-- 보너스 별: 흰 중심, 테두리색은 별마다 돌아가며 써서 무지개빛을 낸다 (D-S9-7)
 	BonusShard = table.freeze({

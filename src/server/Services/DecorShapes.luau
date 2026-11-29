@@ -117,7 +117,8 @@ local function tree(rng: Random, _n: number, g: any): { any }
 	}
 end
 
-local function mushroom(_rng: Random, _n: number, g: any): { any }
+-- 버섯은 홀수 번째만 빛난다(Sprint 16 변경 이력: 12개로 늘리되 광원은 6개, 곳마다 광원 8개 이하 유지)
+local function mushroom(_rng: Random, n: number, g: any): { any }
 	local stem = { Rot = g.UPRIGHT, Shape = "Cylinder" }
 	return {
 		g.part(g.v(0, 0.8, 0), g.v(1.6, 0.45, 0.45), g.c(200, 190, 215), "SmoothPlastic", stem),
@@ -125,7 +126,9 @@ local function mushroom(_rng: Random, _n: number, g: any): { any }
 			Rot = g.UPRIGHT,
 			Shape = "Cylinder",
 			Trans = 0.15,
-			Light = { Color = g.c(170, 120, 255), Brightness = 0.8, Range = 10 },
+			Light = if n % 2 == 1
+				then { Color = g.c(170, 120, 255), Brightness = 0.8, Range = 10 }
+				else nil,
 		}),
 	}
 end
@@ -208,19 +211,29 @@ end
 -- 곳마다 무작위로 놓는 종류 (spec A2: 곳마다 3~4종)
 DecorShapes.Kinds = table.freeze({
 	Beach = {
-		{ Kind = "PalmTree", Count = 6, Floating = false, Build = palm },
-		{ Kind = "Rock", Count = 8, Floating = false, Build = rock },
-		{ Kind = "Shells", Count = 6, Floating = false, Build = shells },
+		{ Kind = "PalmTree", Count = 12, Floating = false, Build = palm },
+		{ Kind = "Rock", Count = 16, Floating = false, Build = rock },
+		{ Kind = "Shells", Count = 12, Floating = false, Build = shells },
 	},
 	CloudForest = {
-		{ Kind = "CloudPuff", Count = 8, Floating = true, Build = cloudPuff },
-		{ Kind = "Tree", Count = 7, Floating = false, Build = tree },
-		{ Kind = "Mushroom", Count = 6, Floating = false, Build = mushroom },
+		{ Kind = "CloudPuff", Count = 16, Floating = true, Build = cloudPuff },
+		{ Kind = "Tree", Count = 14, Floating = false, Build = tree },
+		{
+			Kind = "Mushroom",
+			Count = 12, -- 홀수 번째만 빛난다(광원 6개, Sprint 16 변경 이력)
+			Floating = false,
+			Build = mushroom,
+		},
 	},
 	AuroraPlateau = {
-		{ Kind = "IceCrystal", Count = 8, Floating = false, Build = crystal },
-		{ Kind = "LightPillar", Count = 4, Floating = false, Build = lightPillar },
-		{ Kind = "SnowRock", Count = 8, Floating = false, Build = snowRock },
+		{ Kind = "IceCrystal", Count = 16, Floating = false, Build = crystal },
+		{
+			Kind = "LightPillar",
+			Count = 8, -- 광원 8개(곳마다 8개 이하, Sprint 16)
+			Floating = false,
+			Build = lightPillar,
+		},
+		{ Kind = "SnowRock", Count = 16, Floating = false, Build = snowRock },
 	},
 } :: { [string]: { Kind } })
 

@@ -73,9 +73,14 @@ end
 
 DecorProps.Kinds = table.freeze({
 	BonusIsland = {
-		{ Kind = "FloatingCrystal", Count = 8, Floating = true, Build = floatingCrystal },
-		{ Kind = "StarPillar", Count = 4, Floating = false, Build = starPillar },
-		{ Kind = "EdgeStone", Count = 8, Floating = false, Build = edgeStone },
+		{ Kind = "FloatingCrystal", Count = 16, Floating = true, Build = floatingCrystal },
+		{
+			Kind = "StarPillar",
+			Count = 8, -- 광원 8개(곳마다 8개 이하, Sprint 16)
+			Floating = false,
+			Build = starPillar,
+		},
+		{ Kind = "EdgeStone", Count = 16, Floating = false, Build = edgeStone },
 	},
 })
 
@@ -123,8 +128,9 @@ local function planter(g: any): { any }
 	}
 end
 
-local LAMPS = { { 12, -44 }, { -12, -44 }, { 12, -82 }, { -12, -82 }, { 12, -92 }, { -12, -92 } }
-local PLANTERS = { { 17, -56 }, { -17, -56 }, { 17, -64 }, { -17, -64 } }
+-- 관측소 중심 기준(X, Z 차이). Sprint 16: 관측소가 옮겨져도 함께 옮겨진다(이전에는 해변 좌표를 박아 둠)
+local LAMPS = { { 12, 16 }, { -12, 16 }, { 12, -22 }, { -12, -22 }, { 12, -32 }, { -12, -32 } }
+local PLANTERS = { { 17, 4 }, { -17, 4 }, { 17, -4 }, { -17, -4 } }
 
 -- top: 해변 바닥 윗면. 관측소 지붕 윗면은 MapPlan 관측소 모양에서 정해진다(판정 영역 윗면 − 0.6).
 function DecorProps.hub(layout: any, g: any, top: number): { Placed }
@@ -134,13 +140,16 @@ function DecorProps.hub(layout: any, g: any, top: number): { Placed }
 		{ Kind = "Dome", Parts = g.moved(dome(g), obs.Center.X, roofTop, obs.Center.Z) },
 	}
 	for _, spot in LAMPS do
-		table.insert(placed, { Kind = "Lamp", Parts = g.moved(lamp(g), spot[1], top, spot[2]) })
+		table.insert(placed, {
+			Kind = "Lamp",
+			Parts = g.moved(lamp(g), obs.Center.X + spot[1], top, obs.Center.Z + spot[2]),
+		})
 	end
 	for _, spot in PLANTERS do
-		table.insert(
-			placed,
-			{ Kind = "Planter", Parts = g.moved(planter(g), spot[1], top, spot[2]) }
-		)
+		table.insert(placed, {
+			Kind = "Planter",
+			Parts = g.moved(planter(g), obs.Center.X + spot[1], top, obs.Center.Z + spot[2]),
+		})
 	end
 	return placed
 end

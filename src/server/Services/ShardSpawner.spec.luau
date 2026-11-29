@@ -69,10 +69,13 @@ end
 -- P1: 빈 장부, 첫 틱에 상한까지
 local spawner = ShardSpawner.new(Balance, AREAS)
 local ledger = ShardLedger.new(Balance)
-assert(tick(spawner, ledger, 0, fixedRandom(0.5)) == 60, "P1 첫 틱 60개")
 assert(
-	ShardLedger.count(ledger, "Beach") == 30 and ShardLedger.count(ledger, "CloudForest") == 30,
-	"P1 구역당 30"
+	tick(spawner, ledger, 0, fixedRandom(0.5)) == 120,
+	"P1 첫 틱 120개 (구역 2개 × 60, Sprint 16)"
+)
+assert(
+	ShardLedger.count(ledger, "Beach") == 60 and ShardLedger.count(ledger, "CloudForest") == 60,
+	"P1 구역당 60"
 )
 
 -- P2: 위치는 스폰 영역 안 (난수 경계 0, 1과 범위 밖 값)
@@ -94,7 +97,7 @@ ShardLedger.claim(ledger, idsOfZone(ledger, "Beach", 2))
 assert(tick(spawner, ledger, 10, fixedRandom(0.5)) == 0, "P4 수거 직후")
 assert(tick(spawner, ledger, 12.9, fixedRandom(0.5)) == 0, "P4 2.9초")
 assert(tick(spawner, ledger, 13.0, fixedRandom(0.5)) == 2, "P4 3.0초에 2개")
-assert(ShardLedger.count(ledger, "Beach") == 30, "P4 다시 30")
+assert(ShardLedger.count(ledger, "Beach") == 60, "P4 다시 60")
 
 -- P5: 구름숲 1개 수거 → 4.9초 없음, 5.0초 1개
 ShardLedger.claim(ledger, idsOfZone(ledger, "CloudForest", 1))
@@ -112,7 +115,7 @@ for index = 1, 10 do
 	)
 end
 assert(tick(spawner, ledger, 33, fixedRandom(0.5)) == 20, "P6 모자란 20개만")
-assert(ShardLedger.count(ledger, "Beach") == 30, "P6 상한 유지")
+assert(ShardLedger.count(ledger, "Beach") == 60, "P6 상한 유지")
 assert(#spawner.pending.Beach == 0, "P6 남는 예약 없음")
 
 -- P7: 장시간 실행 (T19) — 무작위 수거와 틱 10,000회
@@ -125,7 +128,7 @@ do
 		tick(longSpawner, longLedger, now, random)
 		local beach = ShardLedger.count(longLedger, "Beach")
 		local cloud = ShardLedger.count(longLedger, "CloudForest")
-		assert(beach <= 30 and cloud <= 30 and beach + cloud <= 60, `P7 상한 초과 t={now}`)
+		assert(beach <= 60 and cloud <= 60 and beach + cloud <= 120, `P7 상한 초과 t={now}`)
 		assert(ShardLedger.count(longLedger) == beach + cloud, "P7 장부 개수")
 		if random() < 0.3 then
 			local zone = if random() < 0.5 then "Beach" else "CloudForest"
@@ -138,7 +141,7 @@ do
 		tick(longSpawner, longLedger, now, random)
 		now += 0.5
 	end
-	assert(ShardLedger.count(longLedger) == 60, "P7 회복")
+	assert(ShardLedger.count(longLedger) == 120, "P7 회복")
 end
 
 -- P8: Id는 서버 안에서 유일하다

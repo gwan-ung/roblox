@@ -29,9 +29,10 @@ do
 			end
 		end
 	end
-	assert(total <= 600, `TC3 장식 파트 600개 이하 (실제 {total})`)
+	-- Sprint 16 D-S16-6: 맵(MapPlan) + 장식 ≤ 942(넓히기 전 377의 2.5배). 장식만은 880, 곳마다 265(넓히기 전 실측 최대 106의 2.5배)
+	assert(total <= 880, `TC3 장식 파트 880개 이하 (실제 {total})`)
 	for place, count in perPlace do
-		assert(count <= 150, `TC3 {place} 파트 150개 이하 (실제 {count})`)
+		assert(count <= 265, `TC3 {place} 파트 265개 이하 (실제 {count})`) -- 넓히기 전 최대 106의 2.5배 (Sprint 16 평가 #6)
 	end
 	for place, count in lights do
 		assert(count <= 8, `TC3 {place} 광원 8개 이하 (실제 {count})`)
