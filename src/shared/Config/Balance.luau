@@ -1,6 +1,6 @@
 --!strict
 
--- 게임 밸런스 값. 원본은 .claude/harness/spec.md의 "초기 밸런스 값" 표다.
+-- 게임 밸런스 값. 원본은 .claude/harness/spec.md(유성우)와 archive/spec-mvp.md의 "초기 밸런스 값" 표다.
 -- 계산은 shared/Util의 Economy, Collect가 이 표를 인자로 받아 한다.
 
 local Balance = table.freeze({
@@ -32,7 +32,20 @@ local Balance = table.freeze({
 
 	RangeTolerance = 2, -- 판정 반경에 더하는 지연 보정 (studs)
 	MinCooldown = 0.25, -- 휘두르기 쿨다운 하한 (초)
-	MaxActiveShards = 60, -- 서버 전체 활성 조각 상한
+	MaxActiveShards = 80, -- 서버 전체 활성 조각 상한 (평소 60 + 유성 조각 구역마다 10)
+
+	-- 유성우 (Sprint 7). 시각은 서버 시작부터 지난 초다.
+	-- 첫 유성우는 FirstStart초에 시작하고, 그 뒤로 Interval초마다 시작한다. 시작 Warning초 전부터 예고한다.
+	Shower = table.freeze({
+		FirstStart = 180,
+		Interval = 480,
+		Warning = 30,
+		Duration = 60,
+		MaxPerZone = 10, -- 유성우 동안 구역마다 동시에 떠 있는 유성 조각 상한
+		RespawnSeconds = 2,
+		ValueMultiplier = 5, -- 유성 조각 가치 = 구역 Value × 배율
+		BagSuffix = "Meteor", -- 가방 키 = 구역 이름 + BagSuffix (예: BeachMeteor, D-S7-1)
+	}),
 })
 
 return Balance

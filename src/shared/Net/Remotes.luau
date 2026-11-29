@@ -13,6 +13,10 @@
 -- 서버 -> 클라이언트 (FireClient로 그 플레이어에게만):
 --   StateChanged(snapshot)             { Stardust, Upgrades, UnlockedZones, Bag } 표시용 스냅샷
 --   ActionResult(remote, code, gained) 행동 결과 코드. gained는 얻은 조각 수(Swing) 또는 별가루(Convert)
+--
+-- 서버 -> 클라이언트 (Sprint 7, 상태가 바뀔 때 모두에게 FireAllClients, RequestSync 때 그 플레이어에게):
+--   ShowerState(phase, endsAt)          phase: "Idle" | "Warning" | "Shower", endsAt: 그 상태가 끝나는
+--                                       Workspace:GetServerTimeNow() 시각. 서버는 이 Remote의 OnServerEvent를 받지 않는다
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -29,6 +33,7 @@ Remotes.Names = table.freeze({
 	RequestSync = "RequestSync",
 	StateChanged = "StateChanged",
 	ActionResult = "ActionResult",
+	ShowerState = "ShowerState",
 })
 
 local function folder(): Instance

@@ -2,6 +2,7 @@
 
 -- 플레이어 저장 데이터 스키마 (버전 1). 순수 모듈이다: require를 하지 않고 Roblox API를 쓰지 않는다.
 -- 축과 구역 이름은 인자로 받은 밸런스(shared/Config/Balance)에 있는 것만 허용한다.
+-- 가방 키는 구역 이름과, 유성 조각 키(구역 이름 + Shower.BagSuffix, Sprint 7 D-S7-1)다. 저장 형식은 그대로다.
 -- 손상된 데이터는 고치지 않고 실패로 돌려준다 (.claude/harness/plan.md D-S2-3).
 
 export type Data = {
@@ -17,6 +18,7 @@ export type Names = {
 	Zones: {
 		[string]: { Value: number, RespawnSeconds: number, MaxActive: number, UnlockCost: number },
 	},
+	Shower: any, -- Balance.Shower (BagSuffix). 없으면 유성 가방 키를 허용하지 않는다
 }
 
 local ProfileSchema = {}
@@ -80,6 +82,17 @@ local function isBagCount(value: unknown): boolean
 	return isCount(value)
 end
 
+local function bagKeys(names: Names): { [string]: boolean }
+	local keys = {}
+	for zone in names.Zones do
+		keys[zone] = true
+		if names.Shower then
+			keys[zone .. names.Shower.BagSuffix] = true
+		end
+	end
+	return keys
+end
+
 -- 저장된 값을 검사해 스키마에 있는 필드만 담은 새 표를 돌려준다. 실패하면 (nil, 사유).
 function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 	if type(raw) ~= "table" then
@@ -98,7 +111,7 @@ function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 	end
 	local upgrades = copyMap(record.Upgrades, names.Upgrades, isLevel)
 	local unlocked = copyMap(record.UnlockedZones, names.Zones, isBoolean)
-	local bag = copyMap(record.Bag, names.Zones, isBagCount)
+	local bag = copyMap(record.Bag, bagKeys(names), isBagCount)
 	if upgrades == nil or unlocked == nil or bag == nil then
 		return nil, Reason.InvalidData
 	end

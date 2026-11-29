@@ -1,6 +1,7 @@
 --!strict
 
 -- 서버 스냅샷(StateChanged)과 행동 결과(ActionResult)를 받아 HUD·상점·해금 프롬프트를 갱신한다 (Sprint 5).
+-- 유성우 상태(ShowerState, Sprint 7)를 받아 타이머를 스스로 세고, 상태가 바뀔 때 알린다. 일정은 서버가 정한다.
 -- 화면의 모든 값은 표시용이다. 상점 버튼은 BuyUpgrade Remote만 보내고, 결과는 서버가 정한다.
 
 local Players = game:GetService("Players")
@@ -19,9 +20,11 @@ local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 local HudModel = require(script.Parent.Parent.UI.HudModel)
 local HudView = require(script.Parent.Parent.UI.HudView)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
+local ShowerModel = require(script.Parent.Parent.UI.ShowerModel)
 
 local Names = Remotes.Names
 local WORLD_WAIT_SECONDS = 30
+local TIMER_REFRESH_SECONDS = 0.25
 local POINTER_INPUTS: { [Enum.UserInputType]: boolean } = {
 	[Enum.UserInputType.Touch] = true,
 	[Enum.UserInputType.MouseButton1] = true,
@@ -46,6 +49,8 @@ local env: HudModel.Env = { Balance = Balance, Economy = Economy, Text = UiText 
 local hud: HudView.View
 local shop: ShopView.View
 local model: HudModel.Model = HudModel.build(env, nil)
+local showerPhase: string? = nil -- 아직 받지 못했으면 nil
+local showerEndsAt = 0 -- Workspace:GetServerTimeNow() 기준
 
 -- 장벽 해금 프롬프트 하나에 현재 상태를 적용한다: 해금했으면 숨기고, 아니면 가격과 부족한 양을 보여준다.
 local function applyPrompt(prompt: Instance)
@@ -89,6 +94,29 @@ local function onActionResult(remote: unknown, code: unknown, gained: unknown)
 	end
 end
 
+local function renderTimer()
+	if showerPhase == nil then
+		return
+	end
+	local remaining = showerEndsAt - Workspace:GetServerTimeNow()
+	HudView.setTimer(
+		hud,
+		ShowerModel.timerText(Balance.Shower, showerPhase, remaining),
+		showerPhase == ShowerModel.Phase.Shower
+	)
+end
+
+local function onShowerState(phase: unknown, endsAt: unknown)
+	local notice = ShowerModel.notice(Balance.Shower, showerPhase, phase)
+	showerPhase = ShowerModel.phase(phase)
+	local valid = type(endsAt) == "number" and endsAt == endsAt and math.abs(endsAt) ~= math.huge
+	showerEndsAt = if valid then endsAt :: number else Workspace:GetServerTimeNow()
+	if notice then
+		HudView.notify(hud, notice)
+	end
+	renderTimer()
+end
+
 function HudController.Init()
 	local playerGui = Players.LocalPlayer:WaitForChild("PlayerGui")
 	hud = HudView.new(playerGui)
@@ -118,6 +146,13 @@ function HudController.Start()
 	end)
 	Remotes.event(Names.StateChanged).OnClientEvent:Connect(render)
 	Remotes.event(Names.ActionResult).OnClientEvent:Connect(onActionResult)
+	Remotes.event(Names.ShowerState).OnClientEvent:Connect(onShowerState)
+	task.spawn(function()
+		while true do
+			renderTimer()
+			task.wait(TIMER_REFRESH_SECONDS)
+		end
+	end)
 	-- StreamingEnabled에서는 장벽이 나중에 들어오거나 나갔다 다시 들어온다. 들어올 때마다, 그리고 화면에 뜰 때 다시 적용한다.
 	task.spawn(function()
 		local world = Workspace:WaitForChild(InstanceNames.WorldFolder, WORLD_WAIT_SECONDS)

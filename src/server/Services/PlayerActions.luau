@@ -6,7 +6,7 @@
 -- 반영(저장, 조각 수거)은 호출자(ActionService)가 한다. 저장이 성공한 뒤에만 조각을 수거한다.
 
 export type Position = { X: number, Y: number, Z: number }
-export type Shard = { Id: string, Position: Position, Zone: string }
+export type Shard = { Id: string, Position: Position, Zone: string, Kind: string? }
 export type Data = {
 	Version: number,
 	Stardust: number,
@@ -140,14 +140,15 @@ function PlayerActions.swing(
 		return result(Code.NothingInRange, { SwingAccepted = true })
 	end
 
-	local zoneOf: { [string]: string } = {}
+	-- 유성 조각은 <구역>Meteor 키로 담는다 (Sprint 7 D-S7-1). 가방 용량은 두 종류를 함께 센다.
+	local keyOf: { [string]: string } = {}
 	for _, shard in context.Shards do
-		zoneOf[shard.Id] = shard.Zone
+		keyOf[shard.Id] = env.Economy.bagKey(env.Balance, shard.Zone, shard.Kind)
 	end
 	local bag = table.clone(data.Bag)
 	for _, id in picked do
-		local zone = zoneOf[id]
-		bag[zone] = (bag[zone] or 0) + 1
+		local key = keyOf[id]
+		bag[key] = (bag[key] or 0) + 1
 	end
 	return result(Code.Ok, {
 		Data = merge(data, economyState(data), bag),

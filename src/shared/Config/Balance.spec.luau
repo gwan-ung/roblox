@@ -42,7 +42,33 @@ expectEqual(Balance.StartZone, "Beach", "StartZone")
 
 expectEqual(Balance.RangeTolerance, 2, "RangeTolerance")
 expectEqual(Balance.MinCooldown, 0.25, "MinCooldown")
-expectEqual(Balance.MaxActiveShards, 60, "MaxActiveShards")
+expectEqual(Balance.MaxActiveShards, 80, "MaxActiveShards")
+
+-- 유성우 (Sprint 7)
+local shower = Balance.Shower
+expectEqual(shower.FirstStart, 180, "Shower.FirstStart")
+expectEqual(shower.Interval, 480, "Shower.Interval")
+expectEqual(shower.Warning, 30, "Shower.Warning")
+expectEqual(shower.Duration, 60, "Shower.Duration")
+expectEqual(shower.MaxPerZone, 10, "Shower.MaxPerZone")
+expectEqual(shower.RespawnSeconds, 2, "Shower.RespawnSeconds")
+expectEqual(shower.ValueMultiplier, 5, "Shower.ValueMultiplier")
+expectEqual(shower.BagSuffix, "Meteor", "Shower.BagSuffix")
+assert(shower.Warning < shower.FirstStart, "첫 예고는 서버 시작 뒤다")
+assert(
+	shower.Warning + shower.Duration < shower.Interval,
+	"예고와 유성우가 한 주기 안에 들어간다"
+)
+-- 서버 상한은 평소 조각 상한 합과 유성 조각 상한 합을 모두 담는다
+local normal, zoneCount = 0, 0
+for _, zone in Balance.Zones :: { [string]: any } do
+	normal += zone.MaxActive
+	zoneCount += 1
+end
+assert(
+	Balance.MaxActiveShards >= normal + shower.MaxPerZone * zoneCount,
+	"MaxActiveShards가 평소 + 유성 조각을 담지 못한다"
+)
 
 -- 표의 모양: 키가 하나라도 늘거나 줄면 실패한다 (구역이 추가되면 해금 가능한 구역이 바뀐다).
 local function keysOf(value: any): string
@@ -55,12 +81,17 @@ local function keysOf(value: any): string
 end
 expectEqual(
 	keysOf(Balance),
-	"MaxActiveShards,MinCooldown,Price,RangeTolerance,StartZone,Upgrades,Zones",
+	"MaxActiveShards,MinCooldown,Price,RangeTolerance,Shower,StartZone,Upgrades,Zones",
 	"최상위 키"
 )
 expectEqual(keysOf(Balance.Price), "Base,Growth", "Price 키")
 expectEqual(keysOf(Balance.Upgrades), "Capacity,Catch,Cooldown,Radius", "Upgrades 키")
 expectEqual(keysOf(Balance.Zones), "Beach,CloudForest", "Zones 키")
+expectEqual(
+	keysOf(Balance.Shower),
+	"BagSuffix,Duration,FirstStart,Interval,MaxPerZone,RespawnSeconds,ValueMultiplier,Warning",
+	"Shower 키"
+)
 for name, rule in Balance.Upgrades :: { [string]: any } do
 	expectEqual(keysOf(rule), "Base,MaxLevel,PerLevel", `{name} 키`)
 end

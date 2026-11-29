@@ -11,6 +11,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
 local RateLimit = require(ReplicatedStorage.Shared.Util.RateLimit)
 local Remotes = require(ReplicatedStorage.Shared.Net.Remotes)
+local ShowerService = require(ServerScriptService.Server.Services.ShowerService)
 
 local Names = Remotes.Names
 
@@ -69,6 +70,7 @@ function SyncService.Start()
 			return
 		end
 		SyncService.schedule(player)
+		ShowerService.sendTo(player) -- 접속 직후·다시 요청할 때 유성우 타이머도 맞춘다 (Sprint 7 D-S7-2)
 	end)
 	Players.PlayerRemoving:Connect(function(player: Player)
 		scheduled[player] = nil

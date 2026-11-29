@@ -87,6 +87,19 @@ local function countMap(source: unknown, allowed: { [string]: any }): { [string]
 	return result
 end
 
+-- 가방은 구역 키와 유성 키(<구역>Meteor, Sprint 7)를 함께 센다. 모르는 키는 무시한다.
+local function bagMap(env: Env, source: unknown): { [string]: number }
+	local result = {}
+	if type(source) == "table" then
+		for key, value in source :: { [unknown]: unknown } do
+			if env.Economy.bagValue(env.Balance, key) ~= nil and isCount(value) then
+				result[key :: string] = value :: number
+			end
+		end
+	end
+	return result
+end
+
 -- 잘못된 스냅샷(nil, 필드 누락, 잘못된 타입)은 그 필드를 기본값으로 둔다.
 function HudModel.sanitize(env: Env, snapshot: unknown): Snapshot
 	local raw = if type(snapshot) == "table" then snapshot :: any else {}
@@ -102,7 +115,7 @@ function HudModel.sanitize(env: Env, snapshot: unknown): Snapshot
 		Stardust = if isCount(raw.Stardust) then raw.Stardust else 0,
 		Upgrades = countMap(raw.Upgrades, env.Balance.Upgrades),
 		UnlockedZones = unlocked,
-		Bag = countMap(raw.Bag, env.Balance.Zones),
+		Bag = bagMap(env, raw.Bag),
 	}
 end
 

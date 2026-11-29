@@ -130,6 +130,28 @@ remotes.Swing:FireServer()
 | U8 | 정지 후 다시 플레이 (Workspace.StreamingEnabled를 켠 상태와 끈 상태 모두) | HUD가 저장된 값으로 시작한다. 장벽 가까이 가도 해금 프롬프트가 나오지 않는다 |
 | U9 | Studio 기기 에뮬레이션(휴대폰)으로 U1~U5 | 탭으로 수집, 프롬프트 탭, 상점 버튼이 손가락으로 누를 수 있는 크기(44 px 이상). Shop 버튼은 오른쪽 아래 점프 버튼 위에 있어 둘 다 눌린다. 알림 글자가 밝은 배경에서도 읽힌다 |
 
+## 유성우 확인 (Studio)
+
+유성우 일정·유성 조각·환전은 `MeteorSchedule.spec.luau`, `Meteor.spec.luau`, `ShowerModel.spec.luau`가 자동으로 검증한다.
+전제는 위 절들과 같다. Studio에서만 `ServerStorage.ShowerDebug`(BindableFunction)로 일정을 건너뛸 수 있다.
+조각이 생기고 사라지는 것은 다음 조각 틱(0.5초 안)에 반영된다.
+
+```lua
+-- Server 보기
+print(game.ServerStorage.ShowerDebug:Invoke("state"))            -- { Phase, Remaining }
+print(game.ServerStorage.ShowerDebug:Invoke("skipTo", "warning")) -- "idle" | "warning" | "shower"
+print(game.ServerStorage.ShardDebug:Invoke("count"))             -- 전체 조각 수, 해변 유성 조각 수
+```
+
+| # | 절차 | 기대 |
+|---|------|------|
+| P1 | 플레이 시작 뒤 타이머 보기 | 위쪽 가운데에 "Next meteor shower 2:5x"가 보이고 1초마다 줄어든다 |
+| P2 | `skipTo("warning")` | "Meteor shower in 30s — empty your bag!" 알림, 타이머가 0:30부터 센다 |
+| P3 | `skipTo("shower")` | "Meteor shower!" 알림. 해변과 구름숲에 금색 조각이 각각 10개 떨어지며 나타나고, 타이머는 금색 "Meteor shower! 1:00"이다 |
+| P4 | 유성 조각을 휘둘러 잡고 관측소에서 환전 | 가방이 칸 수만큼 늘고, 해변 유성 1개당 별가루 5를 받는다 |
+| P5 | 유성우 종료(타이머 0 또는 `skipTo("idle")`) | "The meteor shower has ended" 알림, 금색 조각이 모두 사라진다. 가방에 든 유성 조각은 남는다 |
+| P6 | 유성우 도중 로컬 서버(Test > Start)에서 Add Player | 새 플레이어의 타이머가 기존 플레이어와 1초 이내로 같고, 금색 조각이 보인다 |
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |

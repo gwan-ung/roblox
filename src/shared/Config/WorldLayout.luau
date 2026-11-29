@@ -71,6 +71,9 @@ local WorldLayout = table.freeze({
 		}),
 	}),
 
+	-- 유성 조각 색 (Sprint 7). 서버 조각 파트와 클라이언트 유성우 타이머가 함께 쓴다.
+	MeteorShardColor = color(255, 196, 64),
+
 	Path = buildPath(),
 	StepRise = STEP_RISE, -- 캐릭터가 오를 수 있는 이웃 칸 높이 차의 상한으로도 쓴다
 })

@@ -17,6 +17,7 @@ export type Balance = {
 	Zones: { [string]: ZoneRule },
 	StartZone: string,
 	MinCooldown: number,
+	Shower: any, -- Balance.Shower (ValueMultiplier, BagSuffix). 없으면 유성 가방 키를 모른다
 }
 export type State = {
 	Stardust: number,
@@ -136,18 +137,46 @@ function Economy.buyUpgrade(balance: Balance, state: State, axis: unknown): (Sta
 	return nextState, nil
 end
 
+Economy.Kind = table.freeze({ Normal = "Normal", Meteor = "Meteor" })
+
+-- 가방 키 (Sprint 7 D-S7-1): 평소 조각은 구역 이름, 유성 조각은 구역 이름 + Shower.BagSuffix.
+function Economy.bagKey(balance: Balance, zone: string, kind: string?): string
+	if kind == Economy.Kind.Meteor and balance.Shower then
+		return zone .. balance.Shower.BagSuffix
+	end
+	return zone
+end
+
+-- 가방 키 하나에 든 조각 1개의 가치. 모르는 키면 nil.
+function Economy.bagValue(balance: Balance, key: unknown): number?
+	if type(key) ~= "string" then
+		return nil
+	end
+	local rule = balance.Zones[key]
+	if rule then
+		return rule.Value
+	end
+	local shower = balance.Shower
+	local suffix = if shower then shower.BagSuffix else ""
+	if shower == nil or #key <= #suffix or string.sub(key, -#suffix) ~= suffix then
+		return nil
+	end
+	local zoneRule = balance.Zones[string.sub(key, 1, #key - #suffix)]
+	return if zoneRule then zoneRule.Value * shower.ValueMultiplier else nil
+end
+
 -- 가방 전체를 별가루로 바꾼다. 성공하면 ({ Earned, Bag = 빈 가방 }, nil).
 function Economy.convert(balance: Balance, bag: Bag): (Conversion?, string?)
 	if type(bag) ~= "table" then
 		return nil, Reason.InvalidBag
 	end
 	local earned = 0
-	for zone, count in bag :: { [unknown]: unknown } do
-		local rule = if type(zone) == "string" then balance.Zones[zone] else nil
-		if rule == nil or not isCount(count) then
+	for key, count in bag :: { [unknown]: unknown } do
+		local value = Economy.bagValue(balance, key)
+		if value == nil or not isCount(count) then
 			return nil, Reason.InvalidBag
 		end
-		earned += rule.Value * (count :: number)
+		earned += value * (count :: number)
 	end
 	-- 별가루는 유한한 정수 재화다. 비정상적으로 큰 가방이 inf를 만들면 거부한다.
 	if not isCount(earned) then

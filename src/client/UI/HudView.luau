@@ -1,6 +1,6 @@
 --!strict
 
--- HUD 화면: 왼쪽 위 별가루·가방 패널, 가운데 위 알림, 오른쪽 아래 상점 버튼 (spec D15, In Scope 10).
+-- HUD 화면: 왼쪽 위 별가루·가방 패널, 가운데 위 유성우 타이머(Sprint 7)와 그 아래 알림, 오른쪽 아래 상점 버튼.
 -- 상태나 통신은 갖지 않는다. HudController가 HudModel 결과를 넘겨 update한다.
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
@@ -8,6 +8,7 @@ local TweenService = game:GetService("TweenService")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
+local WorldLayout = require(Shared:WaitForChild("Config"):WaitForChild("WorldLayout"))
 
 local HudModel = require(script.Parent.HudModel)
 local Theme = require(script.Parent.Theme)
@@ -18,6 +19,7 @@ export type View = {
 	Bag: TextLabel,
 	BagNotice: TextLabel,
 	Notice: TextLabel,
+	Timer: TextLabel,
 	ShopButton: TextButton,
 	noticeToken: number,
 }
@@ -60,9 +62,20 @@ function HudView.new(parent: Instance): View
 	bagNotice.TextStrokeTransparency = 0.4
 	bagNotice.Parent = gui
 
+	local timerPanel = Theme.panel("ShowerTimer")
+	timerPanel.AnchorPoint = Vector2.new(0.5, 0)
+	timerPanel.Position = UDim2.new(0.5, 0, 0, 16)
+	timerPanel.Size = UDim2.fromOffset(260, 36)
+	timerPanel.Visible = false -- 서버에서 첫 ShowerState를 받으면 보인다
+	timerPanel.Parent = gui
+	local timer = Theme.label("Timer", "", 18, Theme.ACCENT)
+	timer.Size = UDim2.fromScale(1, 1)
+	timer.TextXAlignment = Enum.TextXAlignment.Center
+	timer.Parent = timerPanel
+
 	local notice = Theme.label("Notice", "", 22)
 	notice.AnchorPoint = Vector2.new(0.5, 0)
-	notice.Position = UDim2.new(0.5, 0, 0, 24)
+	notice.Position = UDim2.new(0.5, 0, 0, 60)
 	notice.Size = UDim2.fromOffset(420, 32)
 	notice.TextXAlignment = Enum.TextXAlignment.Center
 	notice.TextStrokeTransparency = 0.4
@@ -82,6 +95,7 @@ function HudView.new(parent: Instance): View
 		Bag = bag,
 		BagNotice = bagNotice,
 		Notice = notice,
+		Timer = timer,
 		ShopButton = shopButton,
 		noticeToken = 0,
 	}
@@ -102,6 +116,20 @@ function HudView.update(view: View, model: HudModel.Model)
 	view.Bag.Text = `{HudModel.Text.Bag} {model.BagText}`
 	view.Bag.TextColor3 = if model.BagFull then Theme.WARN else Theme.TEXT
 	view.BagNotice.Visible = model.BagFull
+end
+
+local METEOR_COLOR = Color3.fromRGB(
+	WorldLayout.MeteorShardColor.R,
+	WorldLayout.MeteorShardColor.G,
+	WorldLayout.MeteorShardColor.B
+)
+
+-- 유성우 타이머 문구 (ShowerModel.timerText). 유성우 중에는 유성 조각과 같은 금색으로 강조한다.
+function HudView.setTimer(view: View, text: string, active: boolean)
+	local panel = view.Timer.Parent :: GuiObject
+	panel.Visible = true
+	view.Timer.Text = text
+	view.Timer.TextColor3 = if active then METEOR_COLOR else Theme.ACCENT
 end
 
 local KIND_COLORS = {
