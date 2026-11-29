@@ -129,12 +129,18 @@ function PlayerActions.swing(
 	if free <= 0 then
 		return result(Code.BagFull, { SwingAccepted = true })
 	end
+	-- 수집 허용도 장벽·HUD와 같이 진행 단계(순서대로 연속 해금한 구역)까지만 본다 (Sprint 8 평가 #4)
+	local reachable: { [string]: boolean } = {}
+	local order = env.Economy.zoneOrder(env.Balance)
+	for index = 1, env.Economy.progress(env.Balance, data.UnlockedZones) do
+		reachable[order[index]] = true
+	end
 	local picked: { string } = env.Collect.select(env.Balance, {
 		Origin = context.Origin,
 		Radius = radius,
 		MaxCount = catch,
 		BagFree = free,
-		UnlockedZones = data.UnlockedZones,
+		UnlockedZones = reachable,
 	}, context.Shards)
 	if #picked == 0 then
 		return result(Code.NothingInRange, { SwingAccepted = true })

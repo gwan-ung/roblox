@@ -26,9 +26,9 @@ local TICK_SECONDS = 0.5
 local SHARD_SIZE = 1.2
 local METEOR = ShardLedger.Kind.Meteor
 local METEOR_COLOR = Color3.fromRGB(
-	WorldLayout.MeteorShardColor.R,
-	WorldLayout.MeteorShardColor.G,
-	WorldLayout.MeteorShardColor.B
+	WorldLayout.MeteorShard.Glow.R,
+	WorldLayout.MeteorShard.Glow.G,
+	WorldLayout.MeteorShard.Glow.B
 )
 local METEOR_SIZE_SCALE = 1.5
 local METEOR_FALL_STUDS = 8
@@ -51,7 +51,7 @@ end
 
 local function zoneColor(zone: string): Color3
 	local info = (WorldLayout.Zones :: any)[zone]
-	local value = info and info.ShardColor or { R = 255, G = 255, B = 255 }
+	local value = info and info.ShardGlow or { R = 255, G = 255, B = 255 }
 	return Color3.fromRGB(value.R, value.G, value.B)
 end
 
@@ -76,6 +76,9 @@ local function makePart(shard: ShardLedger.Shard): BasePart
 	light.Range = 8
 	light.Brightness = 1.5
 	light.Parent = part
+	-- 클라이언트 별 외형이 색과 효과를 고를 속성 (Sprint 8 D-S8-5). 판정에는 쓰지 않는다.
+	part:SetAttribute(InstanceNames.ShardAttribute.Zone, shard.Zone)
+	part:SetAttribute(InstanceNames.ShardAttribute.Kind, shard.Kind or ShardLedger.Kind.Normal)
 	part.Parent = folder
 	if isMeteor then
 		TweenService:Create(

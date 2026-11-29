@@ -16,7 +16,13 @@ export type Data = {
 export type Names = {
 	Upgrades: { [string]: { Base: number, PerLevel: number, MaxLevel: number } },
 	Zones: {
-		[string]: { Value: number, RespawnSeconds: number, MaxActive: number, UnlockCost: number },
+		[string]: {
+			Value: number,
+			RespawnSeconds: number,
+			MaxActive: number,
+			UnlockCost: number,
+			Order: number,
+		},
 	},
 	Shower: any, -- Balance.Shower (BagSuffix). 없으면 유성 가방 키를 허용하지 않는다
 }

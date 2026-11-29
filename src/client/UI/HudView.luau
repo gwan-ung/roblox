@@ -119,12 +119,12 @@ function HudView.update(view: View, model: HudModel.Model)
 end
 
 local METEOR_COLOR = Color3.fromRGB(
-	WorldLayout.MeteorShardColor.R,
-	WorldLayout.MeteorShardColor.G,
-	WorldLayout.MeteorShardColor.B
+	WorldLayout.MeteorShard.Glow.R,
+	WorldLayout.MeteorShard.Glow.G,
+	WorldLayout.MeteorShard.Glow.B
 )
 
--- 유성우 타이머 문구 (ShowerModel.timerText). 유성우 중에는 유성 조각과 같은 금색으로 강조한다.
+-- 유성우 타이머 문구 (ShowerModel.timerText). 유성우 중에는 유성 조각 테두리색(주황빛 금색)으로 강조한다.
 function HudView.setTimer(view: View, text: string, active: boolean)
 	local panel = view.Timer.Parent :: GuiObject
 	panel.Visible = true

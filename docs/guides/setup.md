@@ -152,6 +152,22 @@ print(game.ServerStorage.ShardDebug:Invoke("count"))             -- 전체 조�
 | P5 | 유성우 종료(타이머 0 또는 `skipTo("idle")`) | "The meteor shower has ended" 알림, 금색 조각이 모두 사라진다. 가방에 든 유성 조각은 남는다 |
 | P6 | 유성우 도중 로컬 서버(Test > Start)에서 Add Player | 새 플레이어의 타이머가 기존 플레이어와 1초 이내로 같고, 금색 조각이 보인다 |
 
+## 3구역과 별 조각 확인 (Studio)
+
+해금 순서·진행 단계·맵 동선·별 꼭짓점은 `ZoneOrder.spec.luau`, `MapPlan.spec.luau`, `StarShape.spec.luau`가 자동으로 검증한다.
+전제는 위 절들과 같다. 새 플레이어로 시작하려면 로컬 서버(Test > Start, 서버 및 클라이언트)를 쓴다(UserId가 음수라 저장 데이터가 따로다).
+캐릭터 이동은 Server 보기에서 `player.Character.Humanoid:MoveTo(Vector3.new(x, y, z))` 또는 `PivotTo`를 쓴다.
+
+| # | 절차 | 기대 |
+|---|------|------|
+| Q1 | 새 플레이어로 장벽 1 쪽(Z −110)으로 이동 | 장벽 1 앞에서 막힌다 |
+| Q2 | 구름숲 해금(별가루 300 이상) 뒤 장벽 2(Z −300) 쪽으로 이동 | 장벽 1은 지나가고 장벽 2 앞에서 막힌다. 장벽 2 프롬프트에 "Aurora Plateau — 2,500 Stardust"가 보인다 |
+| Q3 | 오로라 고원 해금 뒤 계단으로 이동, 죽고 다시 생긴 뒤 다시 이동 | 장벽 2를 지나 높이 80 고원에 도착한다. 다시 생긴 뒤에도 통과한다 |
+| Q4 | 해변·구름숲·오로라 고원 조각 보기 | 별 모양이 회전하며 떠다니고 반짝이가 보인다. 구역 색 배합(흰·하늘 / 연보라·진보라 / 연초록·청록)이 맞다 |
+| Q5 | `ShowerDebug skipTo("shower")` | 유성 별이 금색·주황으로 떨어지며 꼬리를 남긴다 |
+| Q6 | 별을 휘둘러 잡기, 고원 조각 환전 | 잡힌 자리에 반짝임이 난다. 고원 조각 1개당 12를 받는다 |
+| Q7 | 휴대폰 에뮬레이션, 유성우 중(조각 120개). 해변 플레이어가 오로라 고원 해금 요청 | 끊김 없이 움직인다. "Unlock the previous zone first" 알림이 뜨고 별가루가 그대로다 |
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |

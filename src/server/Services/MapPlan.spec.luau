@@ -1,6 +1,8 @@
 --!strict
 
--- MapPlan 테스트: 계약 W1~W8 (.claude/harness/plan.md). 실제 WorldLayout으로 맵 모양을 검사한다.
+-- MapPlan 테스트: 계약 W1~W8 (Sprint 4), 구역 여러 개와 충돌 그룹 W9 (Sprint 8). 실제 WorldLayout으로 검사한다.
+local Balance = require("../../shared/Config/Balance")
+local Economy = require("../../shared/Util/Economy")
 local MapPlan = require("./MapPlan")
 local WorldLayout = require("../../shared/Config/WorldLayout")
 
@@ -68,6 +70,8 @@ do
 			"BeachGround",
 			"CloudForestGround",
 			"CloudForestBarrier",
+			"AuroraPlateauGround",
+			"AuroraPlateauBarrier",
 			"ObservatoryFloor",
 			"ObservatoryRoof",
 			"Spawn",
@@ -85,11 +89,17 @@ do
 	assert(pathCount == #WorldLayout.Path, "W1 길 파트 수")
 end
 
-local beachGround, cloudGround = byName.BeachGround, byName.CloudForestGround
-local barrier = byName.CloudForestBarrier
+local ORDER = Economy.zoneOrder(Balance) -- 해변, 구름숲, 오로라 고원
+local grounds = {}
+for index, zone in ORDER do
+	grounds[index] = byName[`{zone}Ground`]
+	assert(grounds[index] ~= nil, `W1 {zone}Ground 없음`)
+end
+local beachGround = grounds[1]
 
 -- W2, W3: 스폰 영역이 바닥 위에 있다
-for zone, ground in { Beach = beachGround, CloudForest = cloudGround } do
+for index, zone in ORDER do
+	local ground = grounds[index]
 	local area = asPart((WorldLayout.Zones :: any)[zone].SpawnArea)
 	assert(
 		bottom(area) >= top(ground) - EPSILON,
@@ -104,66 +114,85 @@ for zone, ground in { Beach = beachGround, CloudForest = cloudGround } do
 end
 assert(WorldLayout.StepRise <= MAX_STEP, `W4 계단 높이 {WorldLayout.StepRise}`)
 
--- W4: 해변 바닥 → 길 → 구름숲 바닥이 걸어서 이어진다
+-- 길은 구역 쌍마다 같은 길이의 구간으로 나뉜다 (WorldLayout LEGS)
 local path = {}
 for index = 1, #WorldLayout.Path do
 	table.insert(path, byName[`Path{index}`])
 end
-assert(walkable(beachGround, path[1]), "W4 해변 바닥 → 길 시작")
-for index = 2, #path do
-	assert(walkable(path[index - 1], path[index]), `W4 길 {index - 1} → {index}`)
-end
-assert(walkable(path[#path], cloudGround), "W4 길 끝 → 구름숲 바닥")
+local legCount = #ORDER - 1
+local legLength = #path // legCount
 assert(
-	math.abs(top(cloudGround) - top(beachGround)) > 10,
-	"W4 구름숲은 높이 올라가 있다"
+	legLength * legCount == #path,
+	`W4 길 칸 수 {#path}가 구간 {legCount}개로 나뉘지 않는다`
 )
 
--- W5: 장벽이 길을 완전히 가로막고, 장벽을 거치지 않고 구름숲에 닿는 길이 없다
-do
+for leg = 1, legCount do
+	local from, to = grounds[leg], grounds[leg + 1]
+	local zone = ORDER[leg + 1]
+	local first, last = (leg - 1) * legLength + 1, leg * legLength
+	local barrier = byName[`{zone}Barrier`]
+
+	-- W4: 이전 구역 바닥 → 구간 → 다음 구역 바닥이 걸어서 이어지고, 다음 구역이 더 높다
+	assert(walkable(from, path[first]), `W4 {zone} 구간 시작`)
+	for index = first + 1, last do
+		assert(walkable(path[index - 1], path[index]), `W4 길 {index - 1} → {index}`)
+	end
+	assert(walkable(path[last], to), `W4 {zone} 구간 끝 → 바닥`)
+	assert(top(to) - top(from) > 10, `W4 {zone}은 이전 구역보다 높다`)
+
+	-- W5: 장벽이 이 구간의 한 칸만 완전히 가로막는다
 	local blocked = {}
 	for index, step in path do
 		if touchesHorizontally(barrier, step) and bottom(barrier) <= top(step) + EPSILON then
 			table.insert(blocked, index)
 		end
 	end
-	assert(#blocked == 1, `W5 장벽이 걸치는 길 칸 수 {#blocked}`)
+	assert(#blocked == 1, `W5 {zone} 장벽이 걸치는 길 칸 수 {#blocked}`)
+	assert(
+		blocked[1] >= first and blocked[1] < last,
+		`W5 {zone} 장벽이 자기 구간 안, 바닥보다 앞`
+	)
 	local gate = path[blocked[1]]
 	local gateXMin, gateXMax = range(gate, "X")
 	local barrierXMin, barrierXMax = range(barrier, "X")
 	-- 양쪽 2 studs 이상 여유 (길 가장자리에서 장벽 옆으로 비집고 들어가지 못하게)
 	assert(
 		barrierXMin <= gateXMin - 2 + EPSILON and barrierXMax >= gateXMax + 2 - EPSILON,
-		"W5 장벽이 길 칸의 X 범위를 모두 덮는다"
+		`W5 {zone} 장벽이 길 칸의 X 범위를 모두 덮는다`
 	)
-	assert(bottom(barrier) <= top(gate) + EPSILON, "W5 장벽 아래에 틈이 없다")
+	assert(bottom(barrier) <= top(gate) + EPSILON, `W5 {zone} 장벽 아래에 틈이 없다`)
 	assert(
 		top(barrier) >= top(gate) + JUMP_HEIGHT * 2,
-		"W5 장벽이 점프 높이보다 충분히 높다"
+		`W5 {zone} 장벽이 점프 높이보다 충분히 높다`
 	)
 	local gateMin, gateMax = range(gate, "Z")
 	local barrierMin, barrierMax = range(barrier, "Z")
 	assert(
 		barrierMin > gateMin and barrierMax < gateMax,
-		"W5 장벽이 다리 중간을 가로지른다"
+		`W5 {zone} 장벽이 다리 중간을 가로지른다`
 	)
-	-- 길은 한 줄이다: 해변 바닥은 첫 칸에만, 구름숲 바닥은 마지막 칸에만 닿는다
-	for index, step in path do
-		if index ~= 1 then
+end
+
+-- W5: 길은 한 줄이다. 각 바닥은 자기 구간의 끝 칸과 다음 구간의 첫 칸에만 닿고, 바닥끼리는 닿지 않는다
+for index, ground in grounds do
+	for stepIndex, step in path do
+		local entry = (index - 1) * legLength -- 이 바닥으로 들어오는 칸 (해변은 없음)
+		local exit = (index - 1) * legLength + 1 -- 이 바닥에서 나가는 칸 (마지막 구역은 없음)
+		local allowed = (index > 1 and stepIndex == entry)
+			or (index < #grounds and stepIndex == exit)
+		if not allowed then
 			assert(
-				not walkable(beachGround, step),
-				`W5 해변 바닥이 길 {index}에 바로 닿는다`
-			)
-		end
-		if index ~= #path then
-			assert(
-				not walkable(cloudGround, step),
-				`W5 구름숲 바닥이 길 {index}에 바로 닿는다`
+				not walkable(ground, step),
+				`W5 {ORDER[index]} 바닥이 길 {stepIndex}에 바로 닿는다`
 			)
 		end
 	end
-	assert(not touchesHorizontally(beachGround, cloudGround), "W5 두 바닥이 맞닿는다")
-	assert(blocked[1] < #path, "W5 장벽이 구름숲 바닥보다 앞에 있다")
+	for other = index + 1, #grounds do
+		assert(
+			not touchesHorizontally(ground, grounds[other]),
+			`W5 {ORDER[index]}·{ORDER[other]} 바닥이 맞닿는다`
+		)
+	end
 end
 
 -- W6: 관측소는 해변 바닥 위에 있고, 바닥에 서면 판정 영역 안이다
@@ -215,11 +244,47 @@ for _, spec in parts do
 		)
 	end
 end
-assert(barrier.Transparency >= 0.3 and barrier.Transparency <= 0.7, "W8 장벽 반투명")
-assert(
-	barrier.CollisionGroup == MapPlan.CollisionGroup.Barrier and barrier.CanCollide,
-	"W8 장벽 충돌 그룹"
-)
+for index = 2, #ORDER do
+	local zone = ORDER[index]
+	local barrier = byName[`{zone}Barrier`]
+	assert(
+		barrier.Transparency >= 0.3 and barrier.Transparency <= 0.7,
+		`W8 {zone} 장벽 반투명`
+	)
+	assert(
+		barrier.CollisionGroup == MapPlan.barrierGroup(zone) and barrier.CanCollide,
+		`W8 {zone} 장벽 충돌 그룹`
+	)
+	local glow = (WorldLayout.Zones :: any)[zone].ShardGlow
+	assert(
+		barrier.Color.G == glow.G and barrier.Color.B == glow.B,
+		`W8 {zone} 장벽 색은 구역 테두리색`
+	)
+end
+assert(byName.BeachBarrier == nil, "W8 시작 구역은 장벽이 없다")
+
+-- W9 (Sprint 8, spec TC2): 진행 단계별 통과 장벽, 그룹 이름, 그룹 수 상한
+do
+	local function joined(list: { string }): string
+		return table.concat(list, ",")
+	end
+	assert(joined(MapPlan.passableZones(ORDER, 1)) == "", "W9 단계 1은 통과 없음")
+	assert(joined(MapPlan.passableZones(ORDER, 2)) == "CloudForest", "W9 단계 2")
+	assert(joined(MapPlan.passableZones(ORDER, 3)) == "CloudForest,AuroraPlateau", "W9 단계 3")
+	for _, bad in { 0, -1, 99, 2.7, 0 / 0 } :: { any } do
+		local passed = MapPlan.passableZones(ORDER, bad)
+		assert(#passed <= #ORDER - 1, `W9 범위 밖 단계 {bad}`)
+	end
+	assert(#MapPlan.passableZones(ORDER, 0 / 0) == 0, "W9 NaN은 단계 1")
+	assert(
+		MapPlan.barrierGroup("AuroraPlateau") == "Barrier_AuroraPlateau",
+		"W9 장벽 그룹 이름"
+	)
+	assert(MapPlan.progressGroup(3) == "Progress_3", "W9 진행 단계 그룹 이름")
+	-- 그룹 수 = 장벽 구역 수 + 진행 단계 수 ≤ 구역 수 × 2 + 2 (Roblox 한도 32)
+	local groups = (#ORDER - 1) + #ORDER
+	assert(groups <= #ORDER * 2 + 2 and groups <= 32, `W9 충돌 그룹 수 {groups}`)
+end
 
 -- 결정적: 두 번 만들어도 같고, 결과를 바꿔도 다음 계획에 영향이 없다
 local again = MapPlan.build(WorldLayout)

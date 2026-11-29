@@ -10,6 +10,7 @@ export type ZoneRule = {
 	RespawnSeconds: number,
 	MaxActive: number,
 	UnlockCost: number,
+	Order: number,
 }
 export type Balance = {
 	Price: { Base: number, Growth: number },
@@ -38,6 +39,7 @@ Economy.Reason = table.freeze({
 	InvalidBag = "InvalidBag",
 	InvalidZone = "InvalidZone",
 	AlreadyUnlocked = "AlreadyUnlocked",
+	PreviousZoneLocked = "PreviousZoneLocked", -- 이전 순서의 구역을 아직 해금하지 않았다 (Sprint 8)
 })
 
 local Reason = Economy.Reason
@@ -194,7 +196,42 @@ function Economy.isUnlocked(
 	return zone == balance.StartZone or unlockedZones[zone] == true
 end
 
+-- 해금 순서(Order)대로 정렬한 구역 이름 목록. Order가 같으면 이름순 (Sprint 8 D-S8-1).
+function Economy.zoneOrder(balance: Balance): { string }
+	local zones = {}
+	for zone in balance.Zones do
+		table.insert(zones, zone)
+	end
+	table.sort(zones, function(a: string, b: string): boolean
+		local orderA, orderB = balance.Zones[a].Order, balance.Zones[b].Order
+		if orderA ~= orderB then
+			return orderA < orderB
+		end
+		return a < b
+	end)
+	return zones
+end
+
+-- 진행 단계: 시작 구역부터 순서대로 빈틈없이 해금한 구역 수 (최소 1). 순서에 어긋난 해금은 세지 않는다.
+function Economy.progress(balance: Balance, unlockedZones: { [string]: boolean }): number
+	local level = 1
+	for index, zone in Economy.zoneOrder(balance) do
+		if not Economy.isUnlocked(balance, unlockedZones, zone) then
+			break
+		end
+		level = index
+	end
+	return level
+end
+
+-- 다음에 해금할 구역 (진행 단계 바로 다음). 모두 해금했으면 nil.
+function Economy.nextLockedZone(balance: Balance, unlockedZones: { [string]: boolean }): string?
+	local order = Economy.zoneOrder(balance)
+	return order[Economy.progress(balance, unlockedZones) + 1]
+end
+
 -- 구역 해금 구매. 성공하면 (새 상태, nil), 실패하면 (nil, 사유).
+-- 진행 단계 바로 다음 구역만 해금할 수 있다(이전 구역이 잠겨 있으면 PreviousZoneLocked).
 function Economy.unlockZone(balance: Balance, state: State, zone: unknown): (State?, string?)
 	if not isState(state) then
 		return nil, Reason.InvalidState
@@ -205,6 +242,9 @@ function Economy.unlockZone(balance: Balance, state: State, zone: unknown): (Sta
 	end
 	if Economy.isUnlocked(balance, state.UnlockedZones, zone :: string) then
 		return nil, Reason.AlreadyUnlocked
+	end
+	if Economy.nextLockedZone(balance, state.UnlockedZones) ~= zone then
+		return nil, Reason.PreviousZoneLocked
 	end
 	if state.Stardust < rule.UnlockCost then
 		return nil, Reason.InsufficientFunds

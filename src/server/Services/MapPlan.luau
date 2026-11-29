@@ -21,18 +21,34 @@ export type PartSpec = {
 
 local MapPlan = {}
 
-MapPlan.CollisionGroup = table.freeze({
-	Barrier = "ZoneBarrier", -- 구름숲 입구 장벽
-	Unlocked = "ZoneUnlocked", -- 장벽과 충돌하지 않는 캐릭터 (해금한 플레이어)
-})
+-- 충돌 그룹 (Sprint 8 D-S8-2): 장벽은 구역마다 Barrier_<구역>, 캐릭터는 진행 단계마다 Progress_<n>.
+-- 진행 단계 n인 캐릭터는 해금 순서 2..n 구역의 장벽과 충돌하지 않는다(해변은 장벽이 없다).
+function MapPlan.barrierGroup(zone: string): string
+	return `Barrier_{zone}`
+end
+
+function MapPlan.progressGroup(level: number): string
+	return `Progress_{level}`
+end
+
+-- order: 해금 순서대로 구역 이름(Economy.zoneOrder). 진행 단계 level이 통과하는 장벽 구역 목록.
+-- 범위 밖 level은 1(아무것도 통과하지 않음)과 #order(전부 통과) 사이로 자른다.
+function MapPlan.passableZones(order: { string }, level: number): { string }
+	local result = {}
+	local last = if level == level then math.clamp(math.floor(level), 1, #order) else 1
+	for index = 2, last do
+		table.insert(result, order[index])
+	end
+	return result
+end
 
 local PALETTE = table.freeze({
 	Beach = { R = 45, G = 50, B = 75 },
 	CloudForest = { R = 60, G = 55, B = 95 },
+	AuroraPlateau = { R = 25, G = 60, B = 70 }, -- 짙은 청록 (Sprint 8)
 	Path = { R = 55, G = 60, B = 85 },
 	Observatory = { R = 90, G = 100, B = 140 },
 	Roof = { R = 70, G = 80, B = 120 },
-	Barrier = { R = 150, G = 120, B = 255 },
 	Spawn = { R = 80, G = 90, B = 130 },
 })
 local DEFAULT_GROUND = { R = 50, G = 52, B = 80 }
@@ -129,15 +145,16 @@ function MapPlan.build(layout: any): { PartSpec }
 		ground.Zone = zone
 		table.insert(parts, ground)
 		if info.Barrier then
+			-- 장벽 색은 그 구역 조각의 테두리색이라 어느 구역으로 가는 장벽인지 보인다 (Sprint 8 Z7)
 			local barrier = part(
 				`{zone}Barrier`,
 				"Barrier",
 				info.Barrier.Center,
 				info.Barrier.Size,
-				PALETTE.Barrier
+				info.ShardGlow
 			)
 			barrier.Transparency = 0.5
-			barrier.CollisionGroup = MapPlan.CollisionGroup.Barrier
+			barrier.CollisionGroup = MapPlan.barrierGroup(zone)
 			barrier.Zone = zone
 			table.insert(parts, barrier)
 		end

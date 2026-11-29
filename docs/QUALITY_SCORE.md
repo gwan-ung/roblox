@@ -15,8 +15,8 @@
 | `server/Data` | 있음 | 적용 | 있음 | B | ProfileSchema, ProfileSession, ProfileKeeper는 가짜 DataStore와 협력 스케줄러 spec으로 검증(해제 보류 포함). PlayerDataStore 어댑터는 Studio에서만 확인 가능 |
 | `server/Services` | 있음 | 적용 | 있음 | B | PlayerActions, ShardLedger, ShardSpawner, MapPlan, MeteorSchedule은 spec으로 검증(`Meteor.spec.luau`가 유성 조각 통합 검증). ProfileService, ShardService, ActionService, MapService, ShowerService는 Studio에서만 확인 가능 (`docs/guides/setup.md`). `BalanceRules.spec.luau`는 실제 Balance로 순수 로직을 검증하는 통합 spec |
 | `server/Runtime` | 있음 | 적용 | 없음 | C | |
-| `client/UI` | 있음 | 적용 | 있음 | B | HudModel, ShowerModel은 spec으로 검증. HudView, ShopView, Theme, SwingEffect는 Studio에서만 확인 가능 (`docs/guides/setup.md` UI 확인) |
-| `client/Controllers` | 있음 | 적용 | 없음 | C | HudController, InputController는 Studio에서만 확인 가능 |
+| `client/UI` | 있음 | 적용 | 있음 | B | HudModel, ShowerModel, StarShape는 spec으로 검증. HudView, ShopView, Theme, SwingEffect는 Studio에서만 확인 가능 (`docs/guides/setup.md` UI 확인) |
+| `client/Controllers` | 있음 | 적용 | 없음 | C | HudController, InputController, ShardVisualController는 Studio에서만 확인 가능 |
 | `client/Runtime` | 있음 | 적용 | 없음 | C | |
 
 하네스 자체: 경계 스캐너는 `tests/architecture/test_scanner.py`로 검증한다.

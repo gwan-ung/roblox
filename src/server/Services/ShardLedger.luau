@@ -10,7 +10,13 @@ export type Shard = { Id: string, Position: Position, Zone: string, Kind: string
 -- shared/Config/Balance와 같은 모양. 쓰는 값은 구역 MaxActive, MaxActiveShards, Shower.MaxPerZone이다.
 export type Limits = {
 	Zones: {
-		[string]: { Value: number, RespawnSeconds: number, MaxActive: number, UnlockCost: number },
+		[string]: {
+			Value: number,
+			RespawnSeconds: number,
+			MaxActive: number,
+			UnlockCost: number,
+			Order: number,
+		},
 	},
 	MaxActiveShards: number,
 	Shower: any, -- Balance.Shower (MaxPerZone). 없으면 유성 조각을 받지 않는다

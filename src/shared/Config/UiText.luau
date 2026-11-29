@@ -10,6 +10,7 @@ local UiText = {
 	ZoneNames = table.freeze({
 		Beach = "Beach",
 		CloudForest = "Cloud Forest",
+		AuroraPlateau = "Aurora Plateau",
 	}),
 	Prompt = table.freeze({
 		ConvertAction = "Convert Bag",

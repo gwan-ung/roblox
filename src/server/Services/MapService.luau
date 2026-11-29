@@ -1,7 +1,8 @@
 --!strict
 
 -- 서버 시작 때 WorldLayout으로 회색 상자 맵(Workspace.World)을 만들고 밤 조명을 설정한다 (.claude/harness/plan.md Sprint 4).
--- 구름숲 장벽은 충돌 그룹으로 막는다: 해금한 플레이어의 캐릭터만 ZoneUnlocked 그룹에 넣어 장벽을 지나가게 한다.
+-- 장벽은 구역마다 충돌 그룹(Barrier_<구역>)으로 막는다. 캐릭터는 진행 단계 그룹(Progress_<n>) 하나에 들어가고,
+-- 진행 단계 n은 해금 순서 n까지의 장벽만 지나간다 (Sprint 8 D-S8-2, 진행 단계는 Economy.progress).
 -- 해금 상태는 ProfileService 데이터가 기준이다. 접속, 캐릭터 생성, 해금 직후, 그리고 1초마다 다시 맞춘다.
 
 local Lighting = game:GetService("Lighting")
@@ -12,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local MapPlan = require(ServerScriptService.Server.Services.MapPlan)
 local ProfileService = require(ServerScriptService.Server.Services.ProfileService)
@@ -25,24 +27,40 @@ local REFRESH_SECONDS = 1
 
 local MapService = {}
 
-local gatedZones: { string } = {} -- 장벽이 있는 구역
+local zoneOrder: { string } = {} -- 해금 순서대로 구역 이름
 local playerGroup: { [Player]: string } = {}
 
 local function color(value: MapPlan.Color): Color3
 	return Color3.fromRGB(value.R, value.G, value.B)
 end
 
+local function register(name: string)
+	if not PhysicsService:IsCollisionGroupRegistered(name) then
+		PhysicsService:RegisterCollisionGroup(name)
+	end
+end
+
+-- 장벽 그룹(순서 2부터)과 진행 단계 그룹(1..구역 수)을 등록하고, 단계마다 통과할 장벽만 충돌을 끈다
 local function registerCollisionGroups()
-	for _, name in { MapPlan.CollisionGroup.Barrier, MapPlan.CollisionGroup.Unlocked } do
-		if not PhysicsService:IsCollisionGroupRegistered(name) then
-			PhysicsService:RegisterCollisionGroup(name)
+	for index = 2, #zoneOrder do
+		register(MapPlan.barrierGroup(zoneOrder[index]))
+	end
+	for level = 1, #zoneOrder do
+		local group = MapPlan.progressGroup(level)
+		register(group)
+		local passable = {}
+		for _, zone in MapPlan.passableZones(zoneOrder, level) do
+			passable[zone] = true
+		end
+		for index = 2, #zoneOrder do
+			local zone = zoneOrder[index]
+			PhysicsService:CollisionGroupSetCollidable(
+				MapPlan.barrierGroup(zone),
+				group,
+				not passable[zone]
+			)
 		end
 	end
-	PhysicsService:CollisionGroupSetCollidable(
-		MapPlan.CollisionGroup.Barrier,
-		MapPlan.CollisionGroup.Unlocked,
-		false
-	)
 end
 
 -- 장벽을 우회하게 만들 수 있는 플레이스 내용을 찾아 경고만 한다. 아무것도 지우지 않는다 (사용자 결정, plan.md 변경 이력).
@@ -149,18 +167,13 @@ local function setNightLighting()
 	Lighting.OutdoorAmbient = Color3.fromRGB(55, 60, 105)
 end
 
--- 서버 데이터 기준으로 이 플레이어가 장벽을 지나갈 수 있는지
+-- 서버 데이터 기준 진행 단계 그룹. 로드 전에는 기본 그룹(모든 장벽과 충돌)이다.
 local function groupFor(player: Player): string
 	local data = ProfileService.getData(player)
 	if data == nil then
 		return DEFAULT_GROUP
 	end
-	for _, zone in gatedZones do
-		if data.UnlockedZones[zone] ~= true then
-			return DEFAULT_GROUP
-		end
-	end
-	return MapPlan.CollisionGroup.Unlocked
+	return MapPlan.progressGroup(Economy.progress(Balance, data.UnlockedZones))
 end
 
 local function applyGroup(character: Model, group: string)
@@ -200,11 +213,7 @@ local function onPlayerAdded(player: Player)
 end
 
 function MapService.Init()
-	for zone, info in WorldLayout.Zones :: { [string]: any } do
-		if info.Barrier then
-			table.insert(gatedZones, zone)
-		end
-	end
+	zoneOrder = Economy.zoneOrder(Balance)
 	registerCollisionGroups()
 	buildWorld()
 	warnBarrierBypassRisks()

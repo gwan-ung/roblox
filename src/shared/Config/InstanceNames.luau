@@ -7,6 +7,8 @@ local InstanceNames = table.freeze({
 	ToolName = "LanternNet", -- ToolService가 StarterPack에 두는 랜턴 그물
 	WorldFolder = "World", -- MapService가 만드는 맵 폴더
 	ShardFolder = "Shards", -- ShardService가 만드는 조각 파트 폴더
+	-- 조각 파트 속성: ShardService가 붙이고 ShardVisualController가 별 색을 고른다 (Sprint 8 D-S8-5)
+	ShardAttribute = table.freeze({ Zone = "Zone", Kind = "Kind", Meteor = "Meteor" }),
 	-- 그물 끝 등불: ToolService가 만들고 SwingEffect가 번쩍인 뒤 이 값으로 되돌린다
 	Lantern = table.freeze({
 		Name = "Lantern",

@@ -1,10 +1,11 @@
 --!strict
 
--- 월드 배치 표 (.claude/harness/plan.md Sprint 3 D-S3-4, Sprint 4 D-S4-2).
+-- 월드 배치 표 (.claude/harness/plan.md Sprint 3 D-S3-4, Sprint 4 D-S4-2, Sprint 8 D-S8-3).
 -- 영역은 축 정렬 상자 { Center, Size }이고 단위는 studs. 서버 MapService가 이 표로 회색 상자 맵을 만든다.
 --
--- 동선: 해변 바닥(높이 0) → 다리(높이 0, 구름숲 장벽을 지난다) → 계단 20칸(2 studs씩 올라 높이 40)
---       → 착지대 → 구름숲 바닥(높이 40). 장벽을 거치지 않고 구름숲에 닿는 길은 없다.
+-- 동선: 해변 바닥(높이 0) → 다리(구름숲 장벽) → 계단 20칸 → 착지대 → 구름숲 바닥(높이 40)
+--       → 다리(오로라 고원 장벽) → 계단 20칸 → 착지대 → 오로라 고원 바닥(높이 80).
+--       구역 사이 길은 LEGS 표로 같은 모양을 반복한다. 장벽을 거치지 않고 다음 구역에 닿는 길은 없다.
 
 local function vector(x: number, y: number, z: number)
 	return table.freeze({ X = x, Y = y, Z = z })
@@ -22,30 +23,48 @@ local PATH_WIDTH = 16
 local STEP_RISE = 2
 local STEP_DEPTH = 3
 local STEP_COUNT = 20
-local BRIDGE_START_Z = -95 -- 해변 바닥의 끝
-local BRIDGE_END_Z = -125
+local BRIDGE_LENGTH = 30
+local LANDING_DEPTH = 10
 
--- 해변 → 구름숲 길. 순서대로 이어진다.
+-- 구역 사이 길: 이전 구역 바닥 끝(StartZ, 높이 Base)에서 시작한다
+local LEGS = {
+	{ StartZ = -95, Base = 0 }, -- 해변 → 구름숲
+	{ StartZ = -285, Base = 40 }, -- 구름숲 → 오로라 고원
+}
+
+-- 다리 → 계단 → 착지대를 구역 순서대로 잇는다.
 local function buildPath()
 	local path = {}
-	-- 다리: 윗면 높이 0
-	table.insert(
-		path,
-		box(
-			vector(0, -0.5, (BRIDGE_START_Z + BRIDGE_END_Z) / 2),
-			vector(PATH_WIDTH, 1, BRIDGE_START_Z - BRIDGE_END_Z)
+	for _, leg in LEGS do
+		local bridgeEnd = leg.StartZ - BRIDGE_LENGTH
+		-- 다리: 윗면 높이 Base
+		table.insert(
+			path,
+			box(
+				vector(0, leg.Base - 0.5, leg.StartZ - BRIDGE_LENGTH / 2),
+				vector(PATH_WIDTH, 1, BRIDGE_LENGTH)
+			)
 		)
-	)
-	-- 계단: i번째 칸의 윗면 높이 2i, 바닥부터 채운 기둥
-	for step = 1, STEP_COUNT do
-		local top = step * STEP_RISE
-		local z = BRIDGE_END_Z - STEP_DEPTH * (step - 0.5)
-		table.insert(path, box(vector(0, top / 2, z), vector(PATH_WIDTH, top, STEP_DEPTH)))
+		-- 계단: i번째 칸의 윗면 높이 Base + 2i, 다리 높이부터 채운 기둥
+		for step = 1, STEP_COUNT do
+			local rise = step * STEP_RISE
+			local z = bridgeEnd - STEP_DEPTH * (step - 0.5)
+			table.insert(
+				path,
+				box(vector(0, leg.Base + rise / 2, z), vector(PATH_WIDTH, rise, STEP_DEPTH))
+			)
+		end
+		-- 착지대: 계단 끝에서 다음 구역 바닥까지
+		local stairsEnd = bridgeEnd - STEP_DEPTH * STEP_COUNT
+		local landingTop = leg.Base + STEP_COUNT * STEP_RISE
+		table.insert(
+			path,
+			box(
+				vector(0, landingTop - 0.5, stairsEnd - LANDING_DEPTH / 2),
+				vector(PATH_WIDTH, 1, LANDING_DEPTH)
+			)
+		)
 	end
-	-- 착지대: 계단 끝에서 구름숲 바닥까지
-	local stairsEnd = BRIDGE_END_Z - STEP_DEPTH * STEP_COUNT
-	local landingTop = STEP_COUNT * STEP_RISE
-	table.insert(path, box(vector(0, landingTop - 0.5, stairsEnd - 5), vector(PATH_WIDTH, 1, 10)))
 	return table.freeze(path)
 end
 
@@ -60,19 +79,29 @@ local WorldLayout = table.freeze({
 		Beach = table.freeze({
 			Ground = box(vector(0, -0.5, -20), vector(120, 1, 150)),
 			SpawnArea = box(vector(0, 2, 0), vector(80, 2, 80)),
-			ShardColor = color(200, 235, 255),
+			ShardCore = color(255, 255, 255),
+			ShardGlow = color(140, 210, 255),
 		}),
 		CloudForest = table.freeze({
 			Ground = box(vector(0, 39.5, -240), vector(90, 1, 90)),
 			SpawnArea = box(vector(0, 42, -240), vector(70, 2, 70)),
-			ShardColor = color(190, 140, 255),
+			ShardCore = color(225, 200, 255),
+			ShardGlow = color(150, 90, 255),
 			-- 해금 전에는 막혀 있는 입구. 다리 위를 가로막는다.
 			Barrier = box(vector(0, 20, -110), vector(40, 40, 2)),
 		}),
+		AuroraPlateau = table.freeze({
+			Ground = box(vector(0, 79.5, -430), vector(90, 1, 90)),
+			SpawnArea = box(vector(0, 82, -430), vector(70, 2, 70)),
+			ShardCore = color(200, 255, 225),
+			ShardGlow = color(40, 220, 170),
+			Barrier = box(vector(0, 60, -300), vector(40, 40, 2)),
+		}),
 	}),
 
-	-- 유성 조각 색 (Sprint 7). 서버 조각 파트와 클라이언트 유성우 타이머가 함께 쓴다.
-	MeteorShardColor = color(255, 196, 64),
+	-- 조각 색 (Sprint 8 Z7): 구역마다 ShardCore(별 중심)·ShardGlow(테두리·빛), 유성 조각은 MeteorShard.
+	-- 서버 조각 파트(최소 표시), 클라이언트 별 외형, 유성우 타이머가 함께 쓴다.
+	MeteorShard = table.freeze({ Core = color(255, 240, 170), Glow = color(255, 150, 40) }),
 
 	Path = buildPath(),
 	StepRise = STEP_RISE, -- 캐릭터가 오를 수 있는 이웃 칸 높이 차의 상한으로도 쓴다

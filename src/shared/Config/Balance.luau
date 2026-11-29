@@ -19,20 +19,35 @@ local Balance = table.freeze({
 	}),
 
 	-- 시작 구역(StartZone)은 처음부터 해금되어 있고 UnlockCost를 쓰지 않는다.
+	-- Order는 해금 순서다(1부터 빈틈없이). 이전 순서의 구역을 해금해야 다음 구역을 해금할 수 있다 (Sprint 8 Z5).
 	Zones = table.freeze({
-		Beach = table.freeze({ Value = 1, RespawnSeconds = 3, MaxActive = 30, UnlockCost = 0 }),
+		Beach = table.freeze({
+			Value = 1,
+			RespawnSeconds = 3,
+			MaxActive = 30,
+			UnlockCost = 0,
+			Order = 1,
+		}),
 		CloudForest = table.freeze({
 			Value = 4,
 			RespawnSeconds = 5,
 			MaxActive = 30,
 			UnlockCost = 300,
+			Order = 2,
+		}),
+		AuroraPlateau = table.freeze({
+			Value = 12,
+			RespawnSeconds = 7,
+			MaxActive = 30,
+			UnlockCost = 2500,
+			Order = 3,
 		}),
 	}),
 	StartZone = "Beach",
 
 	RangeTolerance = 2, -- 판정 반경에 더하는 지연 보정 (studs)
 	MinCooldown = 0.25, -- 휘두르기 쿨다운 하한 (초)
-	MaxActiveShards = 80, -- 서버 전체 활성 조각 상한 (평소 60 + 유성 조각 구역마다 10)
+	MaxActiveShards = 120, -- 서버 전체 활성 조각 상한 (평소 90 + 유성 조각 구역마다 10)
 
 	-- 유성우 (Sprint 7). 시각은 서버 시작부터 지난 초다.
 	-- 첫 유성우는 FirstStart초에 시작하고, 그 뒤로 Interval초마다 시작한다. 시작 Warning초 전부터 예고한다.

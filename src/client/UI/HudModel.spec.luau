@@ -112,8 +112,14 @@ do
 	assert(poor.HintText == "Need 200 more Stardust", `V8 힌트 {poor.HintText}`)
 	local ready = HudModel.build(env, snapshot({ Stardust = 300 })).Unlock
 	assert(ready.Visible and ready.Affordable, "V8 가능")
-	local done = HudModel.build(env, snapshot({ UnlockedZones = { CloudForest = true } })).Unlock
-	assert(not done.Visible, "V8 해금됨")
+	-- Sprint 8: 구름숲을 해금하면 다음은 오로라 고원, 모두 해금하면 안내가 없다
+	local next = HudModel.build(env, snapshot({ UnlockedZones = { CloudForest = true } })).Unlock
+	assert(next.Visible and next.Zone == "AuroraPlateau", "V8 다음은 오로라 고원")
+	local done = HudModel.build(
+		env,
+		snapshot({ UnlockedZones = { CloudForest = true, AuroraPlateau = true } })
+	).Unlock
+	assert(not done.Visible, "V8 모두 해금됨")
 end
 
 -- V9: 잘못된 스냅샷

@@ -156,21 +156,9 @@ local function shopRow(env: Env, state: Snapshot, axis: string): ShopRow
 	}
 end
 
--- 해금이 필요한 첫 구역 (시작 구역이 아닌 구역, 이름순)
+-- 다음에 해금할 구역: 해금 순서(Balance Order)에서 진행 단계 바로 다음 (Sprint 8 Z5, Economy.nextLockedZone)
 local function lockedZone(env: Env, state: Snapshot): string?
-	local zones = {}
-	for zone in env.Balance.Zones do
-		if zone ~= env.Balance.StartZone then
-			table.insert(zones, zone)
-		end
-	end
-	table.sort(zones)
-	for _, zone in zones do
-		if not state.UnlockedZones[zone] then
-			return zone
-		end
-	end
-	return nil
+	return env.Economy.nextLockedZone(env.Balance, state.UnlockedZones)
 end
 
 local function unlockModel(env: Env, state: Snapshot): Unlock
@@ -231,6 +219,7 @@ local NOTICES: { [string]: Notice } = {
 	EmptyBag = { Text = "Your bag is empty", Kind = "info" },
 	MaxLevel = { Text = "Already at max level", Kind = "info" },
 	AlreadyUnlocked = { Text = "Already unlocked", Kind = "info" },
+	PreviousZoneLocked = { Text = "Unlock the previous zone first", Kind = "warn" },
 	NotLoaded = { Text = HudModel.Text.Loading, Kind = "info" },
 }
 local QUIET = table.freeze({ NothingInRange = true, NoCharacter = true, Cooldown = true })

@@ -38,11 +38,32 @@ expectEqual(Balance.Zones.CloudForest.Value, 4, "CloudForest.Value")
 expectEqual(Balance.Zones.CloudForest.RespawnSeconds, 5, "CloudForest.RespawnSeconds")
 expectEqual(Balance.Zones.CloudForest.MaxActive, 30, "CloudForest.MaxActive")
 expectEqual(Balance.Zones.CloudForest.UnlockCost, 300, "CloudForest.UnlockCost")
+expectEqual(Balance.Zones.AuroraPlateau.Value, 12, "AuroraPlateau.Value")
+expectEqual(Balance.Zones.AuroraPlateau.RespawnSeconds, 7, "AuroraPlateau.RespawnSeconds")
+expectEqual(Balance.Zones.AuroraPlateau.MaxActive, 30, "AuroraPlateau.MaxActive")
+expectEqual(Balance.Zones.AuroraPlateau.UnlockCost, 2500, "AuroraPlateau.UnlockCost")
+-- 해금 순서: 해변 1, 구름숲 2, 오로라 고원 3. 1부터 빈틈없이, 시작 구역이 1이다 (Sprint 8)
+expectEqual(Balance.Zones.Beach.Order, 1, "Beach.Order")
+expectEqual(Balance.Zones.CloudForest.Order, 2, "CloudForest.Order")
+expectEqual(Balance.Zones.AuroraPlateau.Order, 3, "AuroraPlateau.Order")
+do
+	local seen = {}
+	local count = 0
+	for _, zone in Balance.Zones :: { [string]: any } do
+		count += 1
+		assert(seen[zone.Order] == nil, `Order {zone.Order} 중복`)
+		seen[zone.Order] = true
+	end
+	for order = 1, count do
+		assert(seen[order], `Order {order} 빠짐`)
+	end
+	assert((Balance.Zones :: any)[Balance.StartZone].Order == 1, "시작 구역이 1번")
+end
 expectEqual(Balance.StartZone, "Beach", "StartZone")
 
 expectEqual(Balance.RangeTolerance, 2, "RangeTolerance")
 expectEqual(Balance.MinCooldown, 0.25, "MinCooldown")
-expectEqual(Balance.MaxActiveShards, 80, "MaxActiveShards")
+expectEqual(Balance.MaxActiveShards, 120, "MaxActiveShards")
 
 -- 유성우 (Sprint 7)
 local shower = Balance.Shower
@@ -86,7 +107,7 @@ expectEqual(
 )
 expectEqual(keysOf(Balance.Price), "Base,Growth", "Price 키")
 expectEqual(keysOf(Balance.Upgrades), "Capacity,Catch,Cooldown,Radius", "Upgrades 키")
-expectEqual(keysOf(Balance.Zones), "Beach,CloudForest", "Zones 키")
+expectEqual(keysOf(Balance.Zones), "AuroraPlateau,Beach,CloudForest", "Zones 키")
 expectEqual(
 	keysOf(Balance.Shower),
 	"BagSuffix,Duration,FirstStart,Interval,MaxPerZone,RespawnSeconds,ValueMultiplier,Warning",
@@ -96,7 +117,7 @@ for name, rule in Balance.Upgrades :: { [string]: any } do
 	expectEqual(keysOf(rule), "Base,MaxLevel,PerLevel", `{name} 키`)
 end
 for name, zone in Balance.Zones :: { [string]: any } do
-	expectEqual(keysOf(zone), "MaxActive,RespawnSeconds,UnlockCost,Value", `{name} 키`)
+	expectEqual(keysOf(zone), "MaxActive,Order,RespawnSeconds,UnlockCost,Value", `{name} 키`)
 end
 
 -- 모든 하위 테이블까지 동결되어 있어야 한다.

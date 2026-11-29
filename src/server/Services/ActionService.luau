@@ -46,6 +46,7 @@ local ROUTINE = {
 	[Economy.Reason.InsufficientFunds] = true,
 	[Economy.Reason.MaxLevel] = true,
 	[Economy.Reason.AlreadyUnlocked] = true,
+	[Economy.Reason.PreviousZoneLocked] = true, -- 장벽 프롬프트를 순서와 다르게 눌렀을 때도 나온다
 }
 
 local ActionService = {}

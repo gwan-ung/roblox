@@ -15,6 +15,16 @@ local function assertBox(value: any, label: string)
 	end
 end
 
+local function assertColor(value: any, label: string)
+	for _, channel in { "R", "G", "B" } do
+		local channelValue = value and value[channel]
+		assert(
+			type(channelValue) == "number" and channelValue >= 0 and channelValue <= 255,
+			`{label}.{channel}`
+		)
+	end
+end
+
 assertBox(WorldLayout.Observatory, "Observatory")
 
 -- 구역 집합이 Balance.Zones와 같다
@@ -23,15 +33,11 @@ for zone in Balance.Zones do
 	assert(layout ~= nil, `WorldLayout에 구역 {zone}이 없다`)
 	assertBox(layout.SpawnArea, `{zone}.SpawnArea`)
 	assertBox(layout.Ground, `{zone}.Ground`)
-	local shardColor = layout.ShardColor
-	for _, channel in { "R", "G", "B" } do
-		local value = shardColor and shardColor[channel]
-		assert(
-			type(value) == "number" and value >= 0 and value <= 255,
-			`{zone}.ShardColor.{channel}`
-		)
-	end
+	assertColor(layout.ShardCore, `{zone}.ShardCore`)
+	assertColor(layout.ShardGlow, `{zone}.ShardGlow`)
 end
+assertColor(WorldLayout.MeteorShard.Core, "MeteorShard.Core")
+assertColor(WorldLayout.MeteorShard.Glow, "MeteorShard.Glow")
 assertBox(WorldLayout.Spawn, "Spawn")
 assert(#WorldLayout.Path >= 2, "Path는 두 칸 이상")
 for index, step in WorldLayout.Path do

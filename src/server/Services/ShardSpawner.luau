@@ -10,7 +10,13 @@ export type Vector = { X: number, Y: number, Z: number }
 export type Shard = { Id: string, Position: Vector, Zone: string, Kind: string? }
 export type Rules = {
 	Zones: {
-		[string]: { Value: number, RespawnSeconds: number, MaxActive: number, UnlockCost: number },
+		[string]: {
+			Value: number,
+			RespawnSeconds: number,
+			MaxActive: number,
+			UnlockCost: number,
+			Order: number,
+		},
 	},
 	MaxActiveShards: number,
 }

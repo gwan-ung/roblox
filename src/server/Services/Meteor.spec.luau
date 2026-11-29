@@ -63,11 +63,11 @@ do
 	end
 
 	tick(0, false)
-	assert(ShardLedger.count(ledger) == 60, "평소 60")
+	assert(ShardLedger.count(ledger) == 90, "평소 90 (구역 3개)")
 	tick(10, true)
 	assert(ShardLedger.count(ledger, "Beach", METEOR) == 10, "해변 유성 10")
 	assert(ShardLedger.count(ledger, "CloudForest", METEOR) == 10, "구름숲 유성 10")
-	assert(ShardLedger.count(ledger) == 80, "전체 80")
+	assert(ShardLedger.count(ledger) == 120, "전체 120")
 
 	local beachMeteors = {}
 	for _, shard in ShardLedger.list(ledger) do
@@ -90,7 +90,7 @@ do
 			and ShardLedger.count(ledger, "CloudForest", METEOR) == 0,
 		"끝나면 0"
 	)
-	assert(ShardLedger.count(ledger) == 60, "끝나도 평소 60")
+	assert(ShardLedger.count(ledger) == 90, "끝나도 평소 90")
 
 	-- 다음 유성우 시작 틱에 다시 바로 채운다 (지난 예약이 남지 않는다)
 	tick(500, true)
@@ -116,7 +116,7 @@ do
 		),
 		"모르는 종류 거부"
 	)
-	local noShower = ShardLedger.new({ Zones = Balance.Zones, MaxActiveShards = 80 } :: any)
+	local noShower = ShardLedger.new({ Zones = Balance.Zones, MaxActiveShards = 120 } :: any)
 	assert(
 		not ShardLedger.add(
 			noShower,
@@ -228,5 +228,14 @@ do
 	assert(
 		outcome.Claim and table.concat(outcome.Claim, ",") == "n1",
 		"TC8 장부에 남은 것만"
+	)
+end
+
+-- Sprint 8 2차 평가 #8: 서버 조각 종류 값과 클라이언트가 비교하는 속성 값이 같다
+do
+	local InstanceNames = require("../../shared/Config/InstanceNames")
+	assert(
+		ShardLedger.Kind.Meteor == InstanceNames.ShardAttribute.Meteor,
+		"유성 종류 값이 서버와 클라이언트에서 같다"
 	)
 end
