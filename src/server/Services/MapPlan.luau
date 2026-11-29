@@ -43,21 +43,39 @@ function MapPlan.passableZones(order: { string }, level: number): { string }
 	return result
 end
 
+-- 아트 맵 (Sprint 10 D-S10-3): 크기·위치·충돌은 그대로 두고 색과 재질만 곳에 맞춘다. 밤 조명 아래에서 조각보다 눈에 띄지 않게 채도를 낮춘다.
 local PALETTE = table.freeze({
-	Beach = { R = 45, G = 50, B = 75 },
-	CloudForest = { R = 60, G = 55, B = 95 },
-	AuroraPlateau = { R = 25, G = 60, B = 70 }, -- 짙은 청록 (Sprint 8)
-	Path = { R = 55, G = 60, B = 85 },
-	Observatory = { R = 90, G = 100, B = 140 },
-	Roof = { R = 70, G = 80, B = 120 },
-	Spawn = { R = 80, G = 90, B = 130 },
-	Island = { R = 70, G = 60, B = 110 }, -- 보너스 섬 바닥 (Sprint 9)
+	Beach = { R = 120, G = 108, B = 88 }, -- 모래
+	CloudForest = { R = 62, G = 86, B = 72 }, -- 이끼 낀 풀
+	AuroraPlateau = { R = 150, G = 165, B = 185 }, -- 눈
+	Path = { R = 85, G = 88, B = 105 }, -- 돌다리
+	Observatory = { R = 150, G = 155, B = 175 },
+	Roof = { R = 95, G = 100, B = 130 },
+	Spawn = { R = 100, G = 105, B = 135 },
+	Island = { R = 120, G = 110, B = 170 }, -- 보너스 섬 바닥 (Sprint 9)
 	Portal = { R = 190, G = 225, B = 255 },
+})
+
+local MATERIAL = table.freeze({
+	Beach = "Sand",
+	CloudForest = "Grass",
+	AuroraPlateau = "Snow",
+	Path = "Slate",
+	Barrier = "ForceField",
+	Observatory = "Marble",
+	Spawn = "Slate",
+	Island = "Glacier",
 })
 
 MapPlan.PORTAL_KIND = "Portal"
 MapPlan.RETURN_PORTAL = "BonusReturnPortal"
 local DEFAULT_GROUND = { R = 50, G = 52, B = 80 }
+local DEFAULT_MATERIAL = "SmoothPlastic"
+
+local function withMaterial(spec: PartSpec, key: string): PartSpec
+	spec.Material = (MATERIAL :: any)[key] or DEFAULT_MATERIAL
+	return spec
+end
 
 local function vector(x: number, y: number, z: number): Vector
 	return { X = x, Y = y, Z = z }
@@ -76,7 +94,7 @@ local function part(
 		Position = vector(center.X, center.Y, center.Z),
 		Size = vector(size.X, size.Y, size.Z),
 		Color = { R = color.R, G = color.G, B = color.B },
-		Material = "SmoothPlastic",
+		Material = DEFAULT_MATERIAL,
 		Transparency = 0,
 		CanCollide = true,
 		CollisionGroup = nil,
@@ -91,12 +109,15 @@ local function observatory(parts: { PartSpec }, area: any)
 	local floorY = c.Y - s.Y / 2
 	table.insert(
 		parts,
-		part(
-			"ObservatoryFloor",
-			"Observatory",
-			vector(c.X, floorY + 0.2, c.Z),
-			vector(s.X, 0.4, s.Z),
-			PALETTE.Observatory
+		withMaterial(
+			part(
+				"ObservatoryFloor",
+				"Observatory",
+				vector(c.X, floorY + 0.2, c.Z),
+				vector(s.X, 0.4, s.Z),
+				PALETTE.Observatory
+			),
+			"Observatory"
 		)
 	)
 	local pillarHeight = s.Y - 2
@@ -109,24 +130,30 @@ local function observatory(parts: { PartSpec }, area: any)
 			local z = c.Z + dz * (s.Z / 2 - inset)
 			table.insert(
 				parts,
-				part(
-					`ObservatoryPillar{index}`,
-					"Observatory",
-					vector(x, floorY + 0.4 + pillarHeight / 2, z),
-					vector(1.5, pillarHeight, 1.5),
-					PALETTE.Observatory
+				withMaterial(
+					part(
+						`ObservatoryPillar{index}`,
+						"Observatory",
+						vector(x, floorY + 0.4 + pillarHeight / 2, z),
+						vector(1.5, pillarHeight, 1.5),
+						PALETTE.Observatory
+					),
+					"Observatory"
 				)
 			)
 		end
 	end
 	table.insert(
 		parts,
-		part(
-			"ObservatoryRoof",
-			"Observatory",
-			vector(c.X, floorY + 0.4 + pillarHeight + 0.5, c.Z),
-			vector(s.X, 1, s.Z),
-			PALETTE.Roof
+		withMaterial(
+			part(
+				"ObservatoryRoof",
+				"Observatory",
+				vector(c.X, floorY + 0.4 + pillarHeight + 0.5, c.Z),
+				vector(s.X, 1, s.Z),
+				PALETTE.Roof
+			),
+			"Observatory"
 		)
 	)
 end
@@ -150,7 +177,7 @@ function MapPlan.build(layout: any): { PartSpec }
 			(PALETTE :: any)[zone] or DEFAULT_GROUND
 		)
 		ground.Zone = zone
-		table.insert(parts, ground)
+		table.insert(parts, withMaterial(ground, zone))
 		if info.Barrier then
 			-- 장벽 색은 그 구역 조각의 테두리색이라 어느 구역으로 가는 장벽인지 보인다 (Sprint 8 Z7)
 			local barrier = part(
@@ -160,6 +187,7 @@ function MapPlan.build(layout: any): { PartSpec }
 				info.Barrier.Size,
 				info.ShardGlow
 			)
+			withMaterial(barrier, "Barrier")
 			barrier.Transparency = 0.5
 			barrier.CollisionGroup = MapPlan.barrierGroup(zone)
 			barrier.Zone = zone
@@ -168,7 +196,10 @@ function MapPlan.build(layout: any): { PartSpec }
 	end
 
 	for index, step in layout.Path do
-		table.insert(parts, part(`Path{index}`, "Path", step.Center, step.Size, PALETTE.Path))
+		table.insert(
+			parts,
+			withMaterial(part(`Path{index}`, "Path", step.Center, step.Size, PALETTE.Path), "Path")
+		)
 	end
 
 	observatory(parts, layout.Observatory)
@@ -178,12 +209,15 @@ function MapPlan.build(layout: any): { PartSpec }
 	if island then
 		table.insert(
 			parts,
-			part(
-				"BonusIslandGround",
-				"Ground",
-				island.Ground.Center,
-				island.Ground.Size,
-				PALETTE.Island
+			withMaterial(
+				part(
+					"BonusIslandGround",
+					"Ground",
+					island.Ground.Center,
+					island.Ground.Size,
+					PALETTE.Island
+				),
+				"Island"
 			)
 		)
 		local function portal(name: string, center: Vector, zone: string?)
@@ -210,7 +244,10 @@ function MapPlan.build(layout: any): { PartSpec }
 
 	table.insert(
 		parts,
-		part("Spawn", "Spawn", layout.Spawn.Center, layout.Spawn.Size, PALETTE.Spawn)
+		withMaterial(
+			part("Spawn", "Spawn", layout.Spawn.Center, layout.Spawn.Size, PALETTE.Spawn),
+			"Spawn"
+		)
 	)
 	return parts
 end
