@@ -37,6 +37,37 @@ for zone in Balance.Zones do
 	assertColor(layout.ShardGlow, `{zone}.ShardGlow`)
 end
 assertColor(WorldLayout.MeteorShard.Core, "MeteorShard.Core")
+assertColor(WorldLayout.BonusShard.Core, "BonusShard.Core")
+assert(#WorldLayout.BonusShard.Glows >= 3, "보너스 별 테두리색 3개 이상")
+for index, glow in WorldLayout.BonusShard.Glows do
+	assertColor(glow, `BonusShard.Glows[{index}]`)
+end
+assertBox(WorldLayout.BonusIsland.Ground, "BonusIsland.Ground")
+assertBox(WorldLayout.BonusIsland.SpawnArea, "BonusIsland.SpawnArea")
+
+-- 포털: 구역마다 하나, 그 구역 바닥 위(바닥 윗면 + 1~2 studs), 바닥 가장자리 쪽이고 조각 스폰 영역 밖이다 (Sprint 9)
+for zone in Balance.Zones do
+	local portal = (WorldLayout.Portals :: any)[zone]
+	assert(portal ~= nil, `포털 없음 {zone}`)
+	local layout = (WorldLayout.Zones :: any)[zone]
+	local ground = layout.Ground
+	local groundTop = ground.Center.Y + ground.Size.Y / 2
+	assert(portal.Y - groundTop >= 1 and portal.Y - groundTop <= 2, `포털 {zone} 높이`)
+	for _, axis in { "X", "Z" } do
+		assert(
+			math.abs(portal[axis] - ground.Center[axis])
+				<= ground.Size[axis] / 2 - WorldLayout.PortalSize,
+			`포털 {zone}이 바닥 안쪽`
+		)
+	end
+	local area = layout.SpawnArea
+	local insideArea = math.abs(portal.X - area.Center.X) <= area.Size.X / 2
+		and math.abs(portal.Z - area.Center.Z) <= area.Size.Z / 2
+	assert(not insideArea, `포털 {zone}이 조각 스폰 영역 밖`)
+end
+for zone in WorldLayout.Portals do
+	assert((Balance.Zones :: any)[zone] ~= nil, `Balance에 없는 포털 구역 {zone}`)
+end
 assertColor(WorldLayout.MeteorShard.Glow, "MeteorShard.Glow")
 assertBox(WorldLayout.Spawn, "Spawn")
 assert(#WorldLayout.Path >= 2, "Path는 두 칸 이상")

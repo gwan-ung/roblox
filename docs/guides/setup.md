@@ -168,6 +168,26 @@ print(game.ServerStorage.ShardDebug:Invoke("count"))             -- 전체 조�
 | Q6 | 별을 휘둘러 잡기, 고원 조각 환전 | 잡힌 자리에 반짝임이 난다. 고원 조각 1개당 12를 받는다 |
 | Q7 | 휴대폰 에뮬레이션, 유성우 중(조각 120개). 해변 플레이어가 오로라 고원 해금 요청 | 끊김 없이 움직인다. "Unlock the previous zone first" 알림이 뜨고 별가루가 그대로다 |
 
+## 숨은 보너스 구역 확인 (Studio)
+
+사용 규칙·보상·별 배치는 `Bonus.spec.luau`, 섬과 포털 위치는 `MapPlan.bonus.spec.luau`, 화면 문구는 `BonusModel.spec.luau`가 자동으로 검증한다.
+포털 위치: 해변 (52, 1.5, 48), 구름숲 (−40, 41.5, −280), 오로라 고원 (40, 81.5, −470). 섬은 (0, 200, 300) 하늘에 있다.
+
+| # | 절차 | 기대 |
+|---|------|------|
+| B-1 | 해변 포털 근처(30 studs 밖 → 안)로 이동. StreamingEnabled를 켜고 구름숲·오로라 고원 포털도 같은 절차 | 밖에서는 반짝이가 없고 안에서 반짝인다. 6 studs 안에서 "Enter / Secret Portal" 프롬프트가 뜬다 |
+| B-2 | 처음 들어가기 | "Secret found! +100 Stardust", 섬 도착, "Bonus Island 0:45" 타이머, 무지개빛 별 30개 |
+| B-3 | 보너스 별 잡기 | 가방은 그대로이고 별가루가 개당 +3 오른다 |
+| B-4 | 로컬 서버 2명, 한 명만 섬에 들어감 | 다른 플레이어는 그 별을 보지 못한다 |
+| B-5 | 45초 대기 또는 귀환 포털("Leave") | "Bonus over! +N Stardust", 해변 포털 앞으로 돌아온다 |
+| B-6 | 곧바로 다시 들어가기 | "The portal is recharging (m:ss)", 이동하지 않는다 |
+| B-7 | 구름숲을 해금하지 않은 플레이어를 구름숲 포털 앞으로 옮겨 프롬프트 사용 | "You can't reach this portal yet", 이동하지 않는다 |
+| B-8 | 재접속 | 발견 기록과 쿨다운이 남아 있다(B-6과 같은 알림) |
+
+**게시할 때 주의 (Sprint 9 평가 #5):** 저장 형식에 필드(`Bonus`)가 늘어난 버전을 게시하면, 아직 남은 구버전 서버가 그 필드를 모르는 채
+저장해 지울 수 있다(첫 발견 보상을 다시 받는 경로). 게시 직후 Creator Hub의 "Migrate to Latest Update"(또는 서버 종료)로
+구버전 서버를 모두 내린다.
+
 ## 폴더와 Studio 위치
 
 | 폴더 | Studio |

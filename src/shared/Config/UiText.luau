@@ -16,6 +16,10 @@ local UiText = {
 		ConvertAction = "Convert Bag",
 		ConvertObject = "Observatory",
 		UnlockAction = "Unlock",
+		PortalEnter = "Enter", -- 숨은 포털 (Sprint 9)
+		PortalObject = "Secret Portal",
+		PortalLeave = "Leave",
+		ReturnObject = "Return Portal",
 	}),
 	ToolTip = "Lantern Net — click or tap to catch stardust shards",
 	Stardust = STARDUST,

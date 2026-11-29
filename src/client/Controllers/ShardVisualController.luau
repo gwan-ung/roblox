@@ -38,8 +38,14 @@ end
 
 -- 서버 파트의 속성으로 중심색, 테두리색, 유성 여부. 모르면 nil (서버 파트를 그대로 둔다).
 local function paletteFor(source: BasePart): (Color3?, Color3?, boolean)
-	if source:GetAttribute(ATTRIBUTE.Kind) == ATTRIBUTE.Meteor then
+	local kind = source:GetAttribute(ATTRIBUTE.Kind)
+	if kind == ATTRIBUTE.Meteor then
 		return color3(WorldLayout.MeteorShard.Core), color3(WorldLayout.MeteorShard.Glow), true
+	elseif kind == ATTRIBUTE.Bonus then
+		-- 보너스 별 (Sprint 9 D-S9-7): 흰 중심, 테두리색은 이름의 마지막 숫자로 돌아가며 골라 무지개빛을 낸다
+		local glows = WorldLayout.BonusShard.Glows
+		local index = tonumber(string.match(source.Name, "(%d+)$")) or 0
+		return color3(WorldLayout.BonusShard.Core), color3(glows[index % #glows + 1]), false
 	end
 	local zone = source:GetAttribute(ATTRIBUTE.Zone)
 	local info = if type(zone) == "string" then (WorldLayout.Zones :: any)[zone] else nil

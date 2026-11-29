@@ -17,6 +17,10 @@
 -- 서버 -> 클라이언트 (Sprint 7, 상태가 바뀔 때 모두에게 FireAllClients, RequestSync 때 그 플레이어에게):
 --   ShowerState(phase, endsAt)          phase: "Idle" | "Warning" | "Shower", endsAt: 그 상태가 끝나는
 --                                       Workspace:GetServerTimeNow() 시각. 서버는 이 Remote의 OnServerEvent를 받지 않는다
+--   BonusState(phase, endsAt, shards, earned, zone, reward)  (Sprint 9, 그 플레이어에게만)
+--                                       phase: "Active" | "Ended", shards: { { Id, Position } }, earned: 섬에서 번 별가루,
+--                                       reward: 들어갈 때 받은 첫 발견 보상(없으면 0 또는 nil). 서버는 OnServerEvent를 받지 않는다
+--   ActionResult("EnterPortal", code, value): 포털을 쓸 수 없을 때. value는 재사용까지 남은 초
 
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local RunService = game:GetService("RunService")
@@ -34,6 +38,7 @@ Remotes.Names = table.freeze({
 	StateChanged = "StateChanged",
 	ActionResult = "ActionResult",
 	ShowerState = "ShowerState",
+	BonusState = "BonusState",
 })
 
 local function folder(): Instance

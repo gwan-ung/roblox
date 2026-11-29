@@ -103,6 +103,31 @@ local WorldLayout = table.freeze({
 	-- 서버 조각 파트(최소 표시), 클라이언트 별 외형, 유성우 타이머가 함께 쓴다.
 	MeteorShard = table.freeze({ Core = color(255, 240, 170), Glow = color(255, 150, 40) }),
 
+	-- 숨은 보너스 구역 (Sprint 9 D-S9-1). 포털은 구역 바닥 가장자리 구석, 보너스 섬은 해변 북쪽 하늘(높이 200).
+	Portals = table.freeze({
+		Beach = vector(52, 1.5, 48),
+		CloudForest = vector(-40, 41.5, -280),
+		AuroraPlateau = vector(40, 81.5, -470),
+	}),
+	PortalSize = 3, -- 포털 고리 지름 (studs)
+	BonusIsland = table.freeze({
+		Ground = box(vector(0, 199.5, 300), vector(60, 1, 60)),
+		SpawnArea = box(vector(0, 202, 300), vector(50, 2, 50)),
+		Arrival = vector(0, 203, 280),
+		ReturnPortal = vector(0, 201.5, 325),
+	}),
+	-- 보너스 별: 흰 중심, 테두리색은 별마다 돌아가며 써서 무지개빛을 낸다 (D-S9-7)
+	BonusShard = table.freeze({
+		Core = color(255, 255, 255),
+		Glows = table.freeze({
+			color(255, 90, 90),
+			color(255, 190, 60),
+			color(120, 255, 120),
+			color(80, 180, 255),
+			color(200, 110, 255),
+		}),
+	}),
+
 	Path = buildPath(),
 	StepRise = STEP_RISE, -- 캐릭터가 오를 수 있는 이웃 칸 높이 차의 상한으로도 쓴다
 })

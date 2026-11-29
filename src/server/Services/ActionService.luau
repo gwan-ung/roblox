@@ -10,6 +10,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local ServerScriptService = game:GetService("ServerScriptService")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local BonusService = require(ServerScriptService.Server.Services.BonusService)
 local Collect = require(ReplicatedStorage.Shared.Util.Collect)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local LogText = require(ReplicatedStorage.Shared.Util.LogText)
@@ -149,7 +150,11 @@ local function apply(
 		return false
 	end
 	local gained: number? = nil
-	if outcome.Claim then
+	if outcome.Earned and outcome.Claim then
+		-- 보너스 섬의 별 (Sprint 9): 공유 장부가 아니라 그 플레이어의 세션에서 지운다
+		BonusService.claim(player, outcome.Claim, outcome.Earned)
+		gained = outcome.Earned
+	elseif outcome.Claim then
 		ShardLedger.claim(ShardService.ledger(), outcome.Claim)
 		ShardService.syncParts() -- 수거한 조각 파트를 바로 지운다
 		gained = #outcome.Claim
@@ -167,6 +172,7 @@ local function onSwing(player: Player)
 		LastSwingAt = lastSwingAt[player],
 		Origin = originOf(player),
 		Shards = ShardLedger.list(ShardService.ledger()),
+		Bonus = BonusService.session(player), -- 섬에 있으면 그 별만 잡는다
 	})
 	local applied = apply(player, Names.Swing, outcome, nil)
 	if outcome.SwingAccepted and (applied or outcome.Data == nil) then

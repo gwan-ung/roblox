@@ -80,6 +80,14 @@ assert(
 	shower.Warning + shower.Duration < shower.Interval,
 	"예고와 유성우가 한 주기 안에 들어간다"
 )
+-- 숨은 보너스 구역 (Sprint 9)
+expectEqual(Balance.Bonus.Cooldown, 1200, "Bonus.Cooldown")
+expectEqual(Balance.Bonus.Duration, 45, "Bonus.Duration")
+expectEqual(Balance.Bonus.Count, 30, "Bonus.Count")
+expectEqual(Balance.Bonus.ValueMultiplier, 3, "Bonus.ValueMultiplier")
+expectEqual(Balance.Bonus.DiscoveryMultiplier, 100, "Bonus.DiscoveryMultiplier")
+assert(Balance.Bonus.Duration < Balance.Bonus.Cooldown, "체류 시간 < 재사용 간격")
+
 -- 서버 상한은 평소 조각 상한 합과 유성 조각 상한 합을 모두 담는다
 local normal, zoneCount = 0, 0
 for _, zone in Balance.Zones :: { [string]: any } do
@@ -102,7 +110,7 @@ local function keysOf(value: any): string
 end
 expectEqual(
 	keysOf(Balance),
-	"MaxActiveShards,MinCooldown,Price,RangeTolerance,Shower,StartZone,Upgrades,Zones",
+	"Bonus,MaxActiveShards,MinCooldown,Price,RangeTolerance,Shower,StartZone,Upgrades,Zones",
 	"최상위 키"
 )
 expectEqual(keysOf(Balance.Price), "Base,Growth", "Price 키")

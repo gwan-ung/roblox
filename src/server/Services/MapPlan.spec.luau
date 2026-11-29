@@ -236,6 +236,9 @@ end
 for _, spec in parts do
 	assert(spec.Material ~= "Neon", `W8 구조물 {spec.Name}은 Neon이 아니다`)
 	assert(spec.Size.X > 0 and spec.Size.Y > 0 and spec.Size.Z > 0, `W8 {spec.Name} 크기`)
+	if spec.Kind == MapPlan.PORTAL_KIND then
+		continue -- 포털은 지나가는 반투명 원판이다 (W10에서 따로 검사)
+	end
 	assert(spec.CanCollide, `W8 {spec.Name}은 충돌한다`)
 	if spec.Kind ~= "Barrier" then
 		assert(

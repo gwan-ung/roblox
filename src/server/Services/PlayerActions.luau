@@ -13,6 +13,8 @@ export type Data = {
 	Upgrades: { [string]: number },
 	UnlockedZones: { [string]: boolean },
 	Bag: { [string]: number },
+	-- 보너스 구역 기록 (Sprint 9). 행동 판정은 바꾸지 않고 그대로 넘긴다.
+	Bonus: { [string]: { Found: boolean, LastUsedAt: number } },
 }
 export type Env = {
 	Balance: any, -- shared/Config/Balance
@@ -25,6 +27,7 @@ export type Result = {
 	Data: Data?, -- 바뀐 데이터. 바뀌지 않으면 nil
 	Claim: { string }?, -- 수거할 조각 Id (휘두르기 성공 때만)
 	SwingAccepted: boolean?, -- 쿨다운을 소모한 휘두르기면 true
+	Earned: number?, -- 보너스 섬에서 즉시 얻은 별가루 (Sprint 9)
 }
 
 local PlayerActions = {}
@@ -84,6 +87,7 @@ local function merge(data: Data, state: any, bag: { [string]: number }?): Data
 		Upgrades = table.clone(state.Upgrades),
 		UnlockedZones = table.clone(state.UnlockedZones),
 		Bag = if bag then bag else table.clone(data.Bag),
+		Bonus = data.Bonus, -- 빠뜨리면 다음 저장에서 발견 기록이 사라진다
 	}
 end
 
@@ -98,7 +102,8 @@ local function isInside(box: any, position: Position, tolerance: number): boolea
 	return true
 end
 
--- 휘두르기. context: Now(초), LastSwingAt(없으면 첫 휘두르기), Origin(캐릭터 위치, 없으면 nil), Shards(장부 목록)
+-- 휘두르기. context: Now(초), LastSwingAt(없으면 첫 휘두르기), Origin(캐릭터 위치, 없으면 nil), Shards(장부 목록).
+-- Bonus가 있으면(보너스 섬 세션, Sprint 9 D-S9-4) 그 별만 잡고, 가방을 거치지 않고 별 하나당 Reward를 별가루에 더한다.
 function PlayerActions.swing(
 	env: Env,
 	data: Data?,
@@ -107,6 +112,7 @@ function PlayerActions.swing(
 		LastSwingAt: number?,
 		Origin: Position?,
 		Shards: { Shard },
+		Bonus: { Zone: string, Reward: number, Shards: { Shard } }?,
 	}
 ): Result
 	if data == nil then
@@ -123,6 +129,29 @@ function PlayerActions.swing(
 	end
 	if not env.Collect.canSwing(env.Balance, context.LastSwingAt, context.Now, cooldown) then
 		return result(Code.Cooldown)
+	end
+
+	local bonus = context.Bonus
+	if bonus then
+		local picked: { string } = env.Collect.select(env.Balance, {
+			Origin = context.Origin,
+			Radius = radius,
+			MaxCount = catch,
+			BagFree = catch,
+			UnlockedZones = { [bonus.Zone] = true },
+		}, bonus.Shards)
+		if #picked == 0 then
+			return result(Code.NothingInRange, { SwingAccepted = true })
+		end
+		local earned = #picked * bonus.Reward
+		local state = economyState(data)
+		state.Stardust += earned
+		return result(Code.Ok, {
+			Data = merge(data, state, nil),
+			Claim = picked,
+			SwingAccepted = true,
+			Earned = earned,
+		})
 	end
 
 	local free = capacity - bagTotal(data.Bag)

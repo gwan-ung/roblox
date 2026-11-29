@@ -8,7 +8,7 @@ export type Vector = { X: number, Y: number, Z: number }
 export type Color = { R: number, G: number, B: number }
 export type PartSpec = {
 	Name: string,
-	Kind: string, -- Ground | Path | Barrier | Observatory | Spawn
+	Kind: string, -- Ground | Path | Barrier | Observatory | Spawn | Portal
 	Position: Vector,
 	Size: Vector,
 	Color: Color,
@@ -16,7 +16,8 @@ export type PartSpec = {
 	Transparency: number,
 	CanCollide: boolean,
 	CollisionGroup: string?,
-	Zone: string?, -- Ground·Barrier의 구역
+	Zone: string?, -- Ground·Barrier·Portal의 구역 (섬 귀환 포털은 nil)
+	Shape: string?, -- Enum.PartType 이름. 없으면 Block
 }
 
 local MapPlan = {}
@@ -50,7 +51,12 @@ local PALETTE = table.freeze({
 	Observatory = { R = 90, G = 100, B = 140 },
 	Roof = { R = 70, G = 80, B = 120 },
 	Spawn = { R = 80, G = 90, B = 130 },
+	Island = { R = 70, G = 60, B = 110 }, -- 보너스 섬 바닥 (Sprint 9)
+	Portal = { R = 190, G = 225, B = 255 },
 })
+
+MapPlan.PORTAL_KIND = "Portal"
+MapPlan.RETURN_PORTAL = "BonusReturnPortal"
 local DEFAULT_GROUND = { R = 50, G = 52, B = 80 }
 
 local function vector(x: number, y: number, z: number): Vector
@@ -75,6 +81,7 @@ local function part(
 		CanCollide = true,
 		CollisionGroup = nil,
 		Zone = nil,
+		Shape = nil,
 	}
 end
 
@@ -165,6 +172,41 @@ function MapPlan.build(layout: any): { PartSpec }
 	end
 
 	observatory(parts, layout.Observatory)
+
+	-- 숨은 보너스 구역 (Sprint 9 D-S9-1): 섬 바닥, 구역 포털(세운 원판), 섬 귀환 포털. 포털은 지나갈 수 있다.
+	local island = layout.BonusIsland
+	if island then
+		table.insert(
+			parts,
+			part(
+				"BonusIslandGround",
+				"Ground",
+				island.Ground.Center,
+				island.Ground.Size,
+				PALETTE.Island
+			)
+		)
+		local function portal(name: string, center: Vector, zone: string?)
+			local size = layout.PortalSize
+			local spec =
+				part(name, MapPlan.PORTAL_KIND, center, vector(0.4, size, size), PALETTE.Portal)
+			spec.Shape = "Cylinder"
+			spec.Material = "Glass"
+			spec.Transparency = 0.35
+			spec.CanCollide = false
+			spec.Zone = zone
+			table.insert(parts, spec)
+		end
+		local portalZones = {}
+		for zone in layout.Portals do
+			table.insert(portalZones, zone)
+		end
+		table.sort(portalZones)
+		for _, zone in portalZones do
+			portal(`{zone}Portal`, layout.Portals[zone], zone)
+		end
+		portal(MapPlan.RETURN_PORTAL, island.ReturnPortal, nil)
+	end
 
 	table.insert(
 		parts,

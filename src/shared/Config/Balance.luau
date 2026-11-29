@@ -61,6 +61,15 @@ local Balance = table.freeze({
 		ValueMultiplier = 5, -- 유성 조각 가치 = 구역 Value × 배율
 		BagSuffix = "Meteor", -- 가방 키 = 구역 이름 + BagSuffix (예: BeachMeteor, D-S7-1)
 	}),
+
+	-- 숨은 보너스 구역 (Sprint 9). 보너스 별 가치 = 포털 구역 Value × ValueMultiplier, 첫 발견 = Value × DiscoveryMultiplier.
+	Bonus = table.freeze({
+		Cooldown = 1200, -- 같은 포털을 다시 쓸 수 있을 때까지 (초)
+		Duration = 45, -- 섬에 머무는 시간 (초)
+		Count = 30, -- 한 번에 생기는 보너스 별 수 (다시 생기지 않는다)
+		ValueMultiplier = 3,
+		DiscoveryMultiplier = 100,
+	}),
 })
 
 return Balance

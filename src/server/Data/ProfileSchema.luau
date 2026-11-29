@@ -11,6 +11,7 @@ export type Data = {
 	Upgrades: { [string]: number },
 	UnlockedZones: { [string]: boolean },
 	Bag: { [string]: number },
+	Bonus: { [string]: { Found: boolean, LastUsedAt: number } }, -- 숨은 보너스 구역 기록 (Sprint 9)
 }
 -- shared/Config/Balance와 같은 모양 (Luau 표 타입은 필드가 정확히 맞아야 넘길 수 있다).
 export type Names = {
@@ -54,6 +55,7 @@ function ProfileSchema.defaults(): Data
 		Upgrades = {},
 		UnlockedZones = {},
 		Bag = {},
+		Bonus = {},
 	}
 end
 
@@ -99,6 +101,36 @@ local function bagKeys(names: Names): { [string]: boolean }
 	return keys
 end
 
+-- 보너스 기록 하나: { Found = boolean, LastUsedAt = 0 이상 유한한 수 }. 다른 키는 버린다.
+local function isBonusEntry(value: unknown): boolean
+	if type(value) ~= "table" then
+		return false
+	end
+	local entry = value :: any
+	local at = entry.LastUsedAt
+	return type(entry.Found) == "boolean"
+		and type(at) == "number"
+		and at == at
+		and at >= 0
+		and at ~= math.huge
+end
+
+-- Bonus 필드가 없는 기존 프로필은 빈 표로 본다 (Sprint 9, 마이그레이션 없음)
+local function copyBonus(names: Names, source: unknown): { [string]: any }?
+	if source == nil then
+		return {}
+	end
+	local copied = copyMap(source, names.Zones, isBonusEntry)
+	if copied == nil then
+		return nil
+	end
+	local result = {}
+	for zone, entry in copied do
+		result[zone] = { Found = entry.Found, LastUsedAt = entry.LastUsedAt }
+	end
+	return result
+end
+
 -- 저장된 값을 검사해 스키마에 있는 필드만 담은 새 표를 돌려준다. 실패하면 (nil, 사유).
 function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 	if type(raw) ~= "table" then
@@ -118,7 +150,8 @@ function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 	local upgrades = copyMap(record.Upgrades, names.Upgrades, isLevel)
 	local unlocked = copyMap(record.UnlockedZones, names.Zones, isBoolean)
 	local bag = copyMap(record.Bag, bagKeys(names), isBagCount)
-	if upgrades == nil or unlocked == nil or bag == nil then
+	local bonus = copyBonus(names, record.Bonus)
+	if upgrades == nil or unlocked == nil or bag == nil or bonus == nil then
 		return nil, Reason.InvalidData
 	end
 	return {
@@ -127,6 +160,7 @@ function ProfileSchema.validate(names: Names, raw: unknown): (Data?, string?)
 		Upgrades = upgrades,
 		UnlockedZones = unlocked,
 		Bag = bag,
+		Bonus = bonus :: any,
 	},
 		nil
 end

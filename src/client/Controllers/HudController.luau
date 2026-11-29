@@ -12,11 +12,13 @@ local Workspace = game:GetService("Workspace")
 
 local Shared = ReplicatedStorage:WaitForChild("Shared")
 local Balance = require(Shared:WaitForChild("Config"):WaitForChild("Balance"))
+local BonusNames = require(Shared:WaitForChild("Config"):WaitForChild("BonusNames"))
 local Economy = require(Shared:WaitForChild("Util"):WaitForChild("Economy"))
 local InstanceNames = require(Shared:WaitForChild("Config"):WaitForChild("InstanceNames"))
 local Remotes = require(Shared:WaitForChild("Net"):WaitForChild("Remotes"))
 local UiText = require(Shared:WaitForChild("Config"):WaitForChild("UiText"))
 
+local BonusModel = require(script.Parent.Parent.UI.BonusModel)
 local HudModel = require(script.Parent.Parent.UI.HudModel)
 local HudView = require(script.Parent.Parent.UI.HudView)
 local ShopView = require(script.Parent.Parent.UI.ShopView)
@@ -51,6 +53,7 @@ local shop: ShopView.View
 local model: HudModel.Model = HudModel.build(env, nil)
 local showerPhase: string? = nil -- 아직 받지 못했으면 nil
 local showerEndsAt = 0 -- Workspace:GetServerTimeNow() 기준
+local bonusEndsAt: number? = nil -- 보너스 섬에 있는 동안만 값이 있다 (Sprint 9)
 
 -- 장벽 해금 프롬프트 하나에 현재 상태를 적용한다: 해금했으면 숨기고, 아니면 가격과 부족한 양을 보여준다.
 local function applyPrompt(prompt: Instance)
@@ -83,6 +86,13 @@ local function render(snapshot: unknown)
 end
 
 local function onActionResult(remote: unknown, code: unknown, gained: unknown)
+	if remote == BonusNames.Action then
+		local portal = BonusModel.portalNotice(code, gained) -- 포털을 쓸 수 없을 때 (Sprint 9)
+		if portal then
+			HudView.notify(hud, portal)
+		end
+		return
+	end
 	local notice = HudModel.notice(env, remote, code, gained)
 	if notice == nil then
 		return
@@ -95,7 +105,14 @@ local function onActionResult(remote: unknown, code: unknown, gained: unknown)
 end
 
 local function renderTimer()
-	if showerPhase == nil then
+	if bonusEndsAt then -- 보너스 섬에 있는 동안은 섬 타이머를 먼저 보인다
+		HudView.setTimer(
+			hud,
+			BonusModel.timerText(bonusEndsAt - Workspace:GetServerTimeNow()),
+			true
+		)
+		return
+	elseif showerPhase == nil then
 		return
 	end
 	local remaining = showerEndsAt - Workspace:GetServerTimeNow()
@@ -113,6 +130,30 @@ local function onShowerState(phase: unknown, endsAt: unknown)
 	showerEndsAt = if valid then endsAt :: number else Workspace:GetServerTimeNow()
 	if notice then
 		HudView.notify(hud, notice)
+	end
+	renderTimer()
+end
+
+local function onBonusState(
+	phase: unknown,
+	endsAt: unknown,
+	_shards: unknown,
+	earned: unknown,
+	_zone: unknown,
+	reward: unknown
+)
+	if phase == BonusNames.Phase.Active then
+		local valid = type(endsAt) == "number"
+			and endsAt == endsAt
+			and math.abs(endsAt) ~= math.huge
+		bonusEndsAt = if valid then endsAt :: number else Workspace:GetServerTimeNow()
+		local found = BonusModel.enterNotice(reward, UiText.formatNumber, UiText.Stardust)
+		if found then
+			HudView.notify(hud, found)
+		end
+	else
+		bonusEndsAt = nil
+		HudView.notify(hud, BonusModel.endNotice(earned, UiText.formatNumber, UiText.Stardust))
 	end
 	renderTimer()
 end
@@ -147,6 +188,7 @@ function HudController.Start()
 	Remotes.event(Names.StateChanged).OnClientEvent:Connect(render)
 	Remotes.event(Names.ActionResult).OnClientEvent:Connect(onActionResult)
 	Remotes.event(Names.ShowerState).OnClientEvent:Connect(onShowerState)
+	Remotes.event(Names.BonusState).OnClientEvent:Connect(onBonusState)
 	task.spawn(function()
 		while true do
 			renderTimer()

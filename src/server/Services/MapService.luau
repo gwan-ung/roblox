@@ -13,6 +13,7 @@ local ServerScriptService = game:GetService("ServerScriptService")
 local Workspace = game:GetService("Workspace")
 
 local Balance = require(ReplicatedStorage.Shared.Config.Balance)
+local BonusNames = require(ReplicatedStorage.Shared.Config.BonusNames)
 local Economy = require(ReplicatedStorage.Shared.Util.Economy)
 local InstanceNames = require(ReplicatedStorage.Shared.Config.InstanceNames)
 local MapPlan = require(ServerScriptService.Server.Services.MapPlan)
@@ -122,6 +123,32 @@ local function attachPrompt(instance: BasePart, spec: MapPlan.PartSpec)
 		prompt.RequiresLineOfSight = false
 		prompt:SetAttribute("Zone", spec.Zone)
 		prompt.Parent = anchor
+	elseif spec.Kind == MapPlan.PORTAL_KIND then
+		-- 포털 프롬프트는 서버가 Triggered를 받아 BonusService가 판정한다 (Sprint 9 D-S9-3, 클라이언트 Remote 없음)
+		local prompt = Instance.new("ProximityPrompt")
+		prompt.Name = "PortalPrompt"
+		prompt:SetAttribute("Portal", spec.Zone or BonusNames.ReturnPortal)
+		prompt.ActionText = if spec.Zone
+			then UiText.Prompt.PortalEnter
+			else UiText.Prompt.PortalLeave
+		prompt.ObjectText = if spec.Zone
+			then UiText.Prompt.PortalObject
+			else UiText.Prompt.ReturnObject
+		prompt.HoldDuration = 0
+		prompt.MaxActivationDistance = BonusNames.PromptDistance
+		prompt.RequiresLineOfSight = false
+		prompt.Parent = instance
+		-- 반짝이는 꺼 둔다. 클라이언트가 30 studs 안에서만 자기 화면에서 켠다 (B7)
+		local sparkles = Instance.new("ParticleEmitter")
+		sparkles.Name = InstanceNames.PortalSparkles
+		sparkles.Enabled = false
+		sparkles.Rate = 6
+		sparkles.Lifetime = NumberRange.new(0.8, 1.4)
+		sparkles.Speed = NumberRange.new(0.5, 1.5)
+		sparkles.SpreadAngle = Vector2.new(180, 180)
+		sparkles.LightEmission = 1
+		sparkles.Size = NumberSequence.new(0.35, 0)
+		sparkles.Parent = instance
 	end
 end
 
@@ -149,6 +176,9 @@ local function buildWorld()
 		instance.Material = (Enum.Material :: any)[spec.Material]
 		instance.Transparency = spec.Transparency
 		instance.CanCollide = spec.CanCollide
+		if spec.Shape then
+			(instance :: Part).Shape = (Enum.PartType :: any)[spec.Shape]
+		end
 		instance.TopSurface = Enum.SurfaceType.Smooth
 		instance.BottomSurface = Enum.SurfaceType.Smooth
 		if spec.CollisionGroup then
