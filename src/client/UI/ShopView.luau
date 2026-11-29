@@ -7,7 +7,7 @@ local HudModel = require(script.Parent.HudModel)
 local Theme = require(script.Parent.Theme)
 
 type Row = { Frame: Frame, Title: TextLabel, Effect: TextLabel, Buy: TextButton }
-export type View = { Panel: Frame, Rows: { [string]: Row }, Close: TextButton }
+export type View = { Panel: Frame, Title: TextLabel, Rows: { [string]: Row }, Close: TextButton }
 
 local ShopView = {}
 
@@ -43,11 +43,13 @@ function ShopView.new(gui: ScreenGui, onBuy: (axis: string) -> ()): View
 
 		local rowTitle = Theme.label("Title", axis, 18)
 		rowTitle.Size = UDim2.new(1, -140, 0, 24)
+		Theme.fitText(rowTitle, 18) -- 좁은 화면에서만 줄어든다 (Sprint 14)
 		rowTitle.Parent = frame
 		local effect = Theme.label("Effect", "", 14, Theme.TEXT_DIM)
 		effect.Font = Theme.FONT_BODY
 		effect.Position = UDim2.fromOffset(0, 26)
 		effect.Size = UDim2.new(1, -140, 0, 20)
+		Theme.fitText(effect, 14)
 		effect.Parent = frame
 
 		local buy = Theme.button("Buy", HudModel.Text.Buy)
@@ -66,7 +68,7 @@ function ShopView.new(gui: ScreenGui, onBuy: (axis: string) -> ()): View
 	close.Activated:Connect(function()
 		panel.Visible = false
 	end)
-	return { Panel = panel, Rows = rows, Close = close }
+	return { Panel = panel, Title = title, Rows = rows, Close = close }
 end
 
 function ShopView.update(view: View, shop: { HudModel.ShopRow })
@@ -101,7 +103,8 @@ function ShopView.enableScroll(view: View): number
 	scroll.VerticalScrollBarInset = Enum.ScrollBarInset.ScrollBar
 	local bottom = 0
 	for _, child in panel:GetChildren() do
-		if child:IsA("GuiObject") and child ~= view.Close and child.Name ~= "Title" then
+		-- 제목·닫기는 이름이 아니라 참조로 뺀다 (Sprint 14 D-S14-5)
+		if child:IsA("GuiObject") and child ~= view.Close and child ~= view.Title then
 			local y = child.Position.Y.Offset - ShopView.CONTENT_TOP
 			child.Position = UDim2.new(child.Position.X.Scale, child.Position.X.Offset, 0, y)
 			bottom = math.max(bottom, y + child.Size.Y.Offset)

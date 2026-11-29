@@ -208,3 +208,50 @@ for _, size in { { 320, 532 }, { 360, 556 }, { 375, 560 }, { 414, 736 } } do
 		`세로 {width}x{height}: 폭 {layout.Guide.Width}`
 	)
 end
+
+-- 상점 패널 폭 (Sprint 14 spec TC1, 계약 TC5)
+for _, case in
+	{
+		{ 1920, 460 },
+		{ 1024, 460 },
+		{ 492, 460 },
+		{ 480, 448 },
+		{ 375, 343 },
+		{ 320, 288 },
+		{ 200, 288 },
+	}
+do
+	local width = HudLayout.shopWidth(case[1])
+	assert(width == case[2], `상점 폭 {case[1]} → {width} (기대 {case[2]})`)
+end
+for _, bad in { 0, -5, 0 / 0, math.huge, "x" } :: { any } do
+	assert(HudLayout.shopWidth(bad) == 460, `잘못된 폭 {bad} → 460`)
+end
+for width = 1, 2000, 7 do
+	local value = HudLayout.shopWidth(width)
+	assert(value >= 288 and value <= 460, `폭 {width}: {value}는 288~460`)
+	if width >= 320 then
+		assert(value <= width - 32, `폭 {width}: 패널이 화면 안 ({value})`)
+	end
+end
+
+-- 글자 크기 고르기 (Sprint 14 변경 이력): 글자 폭이 크기에 비례한다고 보고(글자 20개 × 0.55 × 크기)
+do
+	local function measure(size: number): number
+		return 20 * 0.55 * size
+	end
+	local size, cut = HudLayout.fitSize(measure, 18, 12, 400)
+	assert(size == 18 and not cut, "넓으면 원래 크기")
+	size, cut = HudLayout.fitSize(measure, 18, 12, 160)
+	assert(size == 14 and not cut, `좁으면 들어가는 가장 큰 크기 ({size})`)
+	size, cut = HudLayout.fitSize(measure, 18, 12, measure(15))
+	assert(size == 15 and not cut, `폭이 정확히 경계면 그 크기 ({size}, 2차 평가 #4)`)
+	size, cut = HudLayout.fitSize(measure, 18, 12, measure(13) + 1)
+	assert(size == 13 and not cut, `홀수 크기 ({size})`)
+	size, cut = HudLayout.fitSize(measure, 18, 12, 116)
+	assert(size == 12 and cut, "12에서도 넘치면 자른다")
+	for _, bad in { 0, -1, 0 / 0, "x" } :: { any } do
+		local s, c = HudLayout.fitSize(measure, 18, 12, bad)
+		assert(s == 18 and not c, `잘못된 폭 {bad}`)
+	end
+end

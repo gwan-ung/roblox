@@ -42,11 +42,13 @@ function PassShopView.attach(panel: Frame, entries: { Entry }, onBuy: (key: stri
 
 		local title = Theme.label("Title", entry.Name, 18)
 		title.Size = UDim2.new(1, -140, 0, 24)
+		Theme.fitText(title, 18) -- 좁은 화면에서만 줄어든다 (Sprint 14)
 		title.Parent = frame
 		local description = Theme.label("Effect", entry.Description, 14, Theme.TEXT_DIM)
 		description.Font = Theme.FONT_BODY
 		description.Position = UDim2.fromOffset(0, 26)
 		description.Size = UDim2.new(1, -140, 0, 20)
+		Theme.fitText(description, 14)
 		description.Parent = frame
 
 		local buy = Theme.button("Buy", PassShopView.Text.Buy)

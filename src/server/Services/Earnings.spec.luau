@@ -214,3 +214,37 @@ do
 		)
 	end
 end
+
+-- Sprint 14 TC2·TC4: 종료 때 쓸 대상
+do
+	local targets = Earnings.pendingWrites({ [1] = 10, [2] = 20 }, { [1] = 10 })
+	assert(#targets == 1 and targets[1] == 2, "TC2 바뀐 B만")
+	assert(
+		#Earnings.pendingWrites({ [1] = 10, [2] = 20 }, { [1] = 10, [2] = 20 }) == 0,
+		"TC2 같으면 없음"
+	)
+	assert(#Earnings.pendingWrites({}, {}) == 0, "TC4 빈 표")
+	local bad = Earnings.pendingWrites({ [1] = 0 / 0, [2] = "5", [3] = -1, [4] = 1.5, [5] = 7 }, {})
+	assert(#bad == 1 and bad[1] == 5, "TC4 숫자가 아닌·잘못된 값은 뺀다")
+	local many = Earnings.pendingWrites({ [30] = 1, [4] = 2, [100] = 3 }, {})
+	assert(
+		#many == 3 and many[1] == 100 and many[2] == 30 and many[3] == 4,
+		"여러 명: tostring 정렬 순서 (평가 #4)"
+	)
+end
+
+-- Sprint 14 2차 평가 #4: 순회 순서와 상관없이 pendingWrites 결과가 정렬돼 있다(키 40개)
+do
+	local latest = {}
+	for i = 1, 40 do
+		latest[i * 7919 % 1000] = i
+	end
+	local sorted = Earnings.pendingWrites(latest, {})
+	assert(#sorted == 40, "키 40개")
+	for i = 2, #sorted do
+		assert(
+			tostring(sorted[i - 1]) < tostring(sorted[i]),
+			`정렬 {sorted[i - 1]} < {sorted[i]}`
+		)
+	end
+end

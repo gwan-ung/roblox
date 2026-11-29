@@ -7,6 +7,7 @@
 --   restore: 누적 값이 없는 기존 프로필의 누적 = 지금 별가루 + 산 업그레이드 가격 합 + 해금 구역 가격 합.
 --   rankRows: 전체 순위 읽기 결과 → 게시판 행.
 --   bagBonus / enabled: 패스 효과 판정(번호 0이면 없음).
+--   pendingWrites: 서버 종료 때 순위에 다시 쓸 대상(Sprint 14 D-S14-2).
 
 local Earnings = {}
 
@@ -71,6 +72,20 @@ function Earnings.bagBonus(passes: any, ownsBigBag: unknown): number
 		return 0
 	end
 	return pass.BagBonus
+end
+
+-- 서버 종료 때 쓸 대상: latest의 값이 유한한 0 이상 정수이고 written과 다른 키 (정렬된 순서, Sprint 14 D-S14-2)
+function Earnings.pendingWrites(latest: { [any]: unknown }, written: { [any]: unknown }): { any }
+	local keys = {}
+	for key, value in latest do
+		if isCount(value) and written[key] ~= value then
+			table.insert(keys, key)
+		end
+	end
+	table.sort(keys, function(a, b)
+		return tostring(a) < tostring(b)
+	end)
+	return keys
 end
 
 return table.freeze(Earnings)

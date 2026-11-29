@@ -2,6 +2,10 @@
 
 -- 화면 공통 스타일 (spec D15): 짙은 남색 반투명 패널, 둥근 모서리, 조각과 같은 청백색 강조. 버튼 최소 44 px.
 
+local TextService = game:GetService("TextService")
+
+local HudLayout = require(script.Parent.HudLayout)
+
 local Theme = {}
 
 Theme.PANEL = Color3.fromRGB(18, 22, 45)
@@ -68,6 +72,30 @@ function Theme.button(name: string, text: string): TextButton
 	button.Size = UDim2.fromOffset(math.max(96, Theme.MIN_TOUCH), Theme.MIN_TOUCH)
 	Theme.corner(button)
 	return button
+end
+
+Theme.MIN_TEXT = 12
+
+-- 자리가 모자랄 때만 글자를 줄인다(MIN_TEXT~maxSize, 실제 글자 폭을 잰다). MIN_TEXT에서도 길면 한 줄 끝을 "…"로.
+-- 넓은 화면에서는 maxSize 그대로 (Sprint 14 D-S14-4, 변경 이력). 라벨 크기나 문구가 바뀌면 다시 맞춘다.
+function Theme.fitText(label: TextLabel, maxSize: number)
+	label.TextScaled = false
+	label.TextWrapped = false
+	local function refit()
+		local size, cut = HudLayout.fitSize(function(candidate: number): number
+			return TextService:GetTextSize(
+				label.Text,
+				candidate,
+				label.Font,
+				Vector2.new(math.huge, math.huge)
+			).X
+		end, maxSize, Theme.MIN_TEXT, label.AbsoluteSize.X)
+		label.TextSize = size
+		label.TextTruncate = if cut then Enum.TextTruncate.AtEnd else Enum.TextTruncate.None
+	end
+	label:GetPropertyChangedSignal("AbsoluteSize"):Connect(refit)
+	label:GetPropertyChangedSignal("Text"):Connect(refit)
+	refit()
 end
 
 return table.freeze(Theme)

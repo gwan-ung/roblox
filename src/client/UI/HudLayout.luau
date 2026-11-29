@@ -160,6 +160,42 @@ function HudLayout.place(screenWidth: unknown, screenHeight: unknown?): Layout
 	return { Stats = stats, BagNotice = bagNotice, Timer = timer, Notice = notice, Guide = guide }
 end
 
+-- 상점 패널 폭 (Sprint 14 D-S14-3): 460과 (화면 폭 − 2 × MARGIN) 중 작은 값, 최소 SHOP_MIN_WIDTH. 잘못된 폭이면 460.
+HudLayout.SHOP_PANEL_WIDTH = 460
+HudLayout.SHOP_MIN_WIDTH = 288
+
+function HudLayout.shopWidth(screenWidth: unknown): number
+	if
+		type(screenWidth) ~= "number"
+		or screenWidth ~= screenWidth
+		or screenWidth <= 0
+		or screenWidth == math.huge
+	then
+		return HudLayout.SHOP_PANEL_WIDTH
+	end
+	local available = (screenWidth :: number) - 2 * HudLayout.MARGIN
+	return math.max(HudLayout.SHOP_MIN_WIDTH, math.min(HudLayout.SHOP_PANEL_WIDTH, available))
+end
+
+-- 글자 크기 고르기 (Sprint 14 변경 이력): measure(size) = 그 크기의 글자 폭. maxSize부터 1씩 줄여 width 안에 드는 첫 크기,
+-- minSize에서도 넘치면 (minSize, true) — 화면은 끝을 "…"로 자른다. width가 0 이하거나 잘못되면 (maxSize, false).
+function HudLayout.fitSize(
+	measure: (number) -> number,
+	maxSize: number,
+	minSize: number,
+	width: unknown
+): (number, boolean)
+	if type(width) ~= "number" or width ~= width or width <= 0 then
+		return maxSize, false
+	end
+	for size = maxSize, minSize, -1 do
+		if measure(size) <= (width :: number) then
+			return size, false
+		end
+	end
+	return minSize, true
+end
+
 -- 가운데 패널(상점) 높이 (Sprint 12 평가 #2·#A). 패널이 화면 높이(위아래 MARGIN 제외)보다 크면 그 높이로 자르고
 -- 줄은 스크롤한다(버튼 크기는 줄이지 않아 터치 44px를 지킨다). 제목 + 한 줄은 늘 보이게 MIN_PANEL_HEIGHT 아래로는 자르지 않는다.
 -- 잘못된 화면 높이면 패널 높이 그대로.
